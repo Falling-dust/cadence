@@ -1,0 +1,52 @@
+# Cadence
+
+A personal workspace for priorities, mood, and time. This first version is a dependency-free browser application: static HTML, CSS, and JavaScript, with no account or database required for local use.
+
+## Run locally
+
+Install Node.js 20 or newer, then run from this folder:
+
+```sh
+npm start
+```
+
+Open **http://127.0.0.1:4175**. No `npm install` is needed. The preview server listens only on your device. Set the `PORT` environment variable if port 4175 is already occupied. Use the HTTP server instead of opening `index.html` directly; JavaScript modules require a supported origin.
+
+## The three modules
+
+- **Priority map:** choose your mood and current string frequency, capture Business or Matter items, and drag items onto a coordinate map. Urgency increases to the right; importance increases upward. Placed items remain in the library with a dimmed appearance. Their copies on the map remain bright. You can reposition them, edit them, and mark them complete.
+- **Mood & strings:** organize Matter items on a musical staff. The lowest level is at the bottom and higher levels appear above it. You define what the levels mean; they are not assigned a psychological or energy meaning. Matter items are shared with the priority module, so edits stay synchronized. Your selected frequency helps identify matching activities.
+- **Focus timer:** start and stop a timer with a linked item or your own description, review completed sessions on a local weekly calendar, and export time entries to an `.ics` calendar file. A running timer survives a page reload. Live Toggl integration and external calendar synchronization are future work.
+
+Dragging has a form-based alternative for keyboard and touch users. Sample items make the initial layout easier to explore; they can be edited or removed.
+
+## Data and backups
+
+Data is saved in this browser's local storage under `cadence.v1`. It is specific to the browser profile and site address. Hosting the application does **not** make your task data synchronize between devices. Clearing site data, changing browsers, or moving between the local and hosted URLs will produce a separate workspace.
+
+Use **Export** to download a JSON backup. **Import** validates the backup and replaces the current workspace after confirmation; export first if you want to keep both. Invalid input leaves your current data unchanged. Keep backups somewhere you trust because they contain your item text and session history. Storage failures are reported in the app.
+
+## Source layout
+
+```text
+dist/index.html     App shell and metadata
+dist/app.js         Navigation, shared item library, priority map, string score
+dist/styles.css     Responsive visual design
+dist/store.js       Shared state, validation, persistence, imports and exports
+dist/focus.js       Timer, session calendar, and calendar export
+dist/focus.css      Focus module styles
+scripts/serve.mjs   Local static server
+tests/             State-model tests
+```
+
+All modules use the same item records. Map coordinates, string level, and score position are separate properties, so organizing an item in one module does not remove it from the other. Timer sessions retain their own titles and timestamps, preserving history when task text changes.
+
+## Verification
+
+```sh
+npm test
+```
+
+The state tests use Node's built-in test runner. Browser smoke tests additionally use Playwright and a local Chromium-compatible browser; `scripts/browser-test.mjs` documents the optional executable/package overrides. No remote service is required for ordinary app use.
+
+The `.openai/hosting.json` manifest describes the static Site deployment. The files in `dist/` can also be served by any conventional static web host.

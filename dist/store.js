@@ -1,0 +1,196 @@
+/** Shared, versioned state for every Cadence module. No network or account needed. */
+const STORAGE_KEY = 'cadence.v1';
+const MAX_IMPORT_LENGTH = 5_000_000;
+const MAX_TIMESTAMP = 4_102_444_800_000; // 2100-01-01; rejects malformed timestamp units.
+
+const clone = value => JSON.parse(JSON.stringify(value));
+const fail = message => { throw new Error(message); };
+const object = (value, name) => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) fail(`${name} must be an object.`);
+  return value;
+};
+const string = (value, name, max, allowEmpty = false) => {
+  if (typeof value !== 'string' || value.length > max || (!allowEmpty && !value.trim())) {
+    fail(`${name} must be ${allowEmpty ? 'text' : 'non-empty text'} of at most ${max} characters.`);
+  }
+  return value;
+};
+const number = (value, name, min, max, integer = false) => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
+    fail(`${name} must be ${integer ? 'an integer' : 'a number'} between ${min} and ${max}.`);
+  }
+  return value;
+};
+const bool = (value, name) => {
+  if (typeof value !== 'boolean') fail(`${name} must be true or false.`);
+  return value;
+};
+const identifier = (value, name) => string(value, name, 120);
+const reference = (value, name) => value === null ? null : identifier(value, name);
+const timestamp = (value, name) => number(value, name, 0, MAX_TIMESTAMP, true);
+
+/** Validate an entire backup, returning only recognized schema fields. */
+export function validateState(input) {
+  object(input, 'Backup');
+  if (input.version !== 1) fail('This backup version is not supported. Expected version 1.');
+  const settings = object(input.settings, 'Settings');
+  const levelCount = number(settings.levelCount, 'Number of frequency levels', 1, 12, true);
+  if (!Array.isArray(settings.levelDescriptions) || settings.levelDescriptions.length < levelCount || settings.levelDescriptions.length > 12) {
+    fail('Frequency descriptions must include every active level, with no more than 12 entries.');
+  }
+  const levelDescriptions = settings.levelDescriptions.map((value, i) => string(value, `Level ${i + 1} description`, 160, true));
+  const moodInput = object(input.mood, 'Mood');
+  const mood = { label: string(moodInput.label, 'Mood label', 60), level: number(moodInput.level, 'Current frequency', 1, levelCount, true) };
+  if (!Array.isArray(input.items) || input.items.length > 10_000) fail('Items must be a list of at most 10,000 items.');
+  const itemIds = new Set();
+  const items = input.items.map((value, index) => {
+    const item = object(value, `Item ${index + 1}`);
+    const id = identifier(item.id, 'Item ID');
+    if (itemIds.has(id)) fail(`Duplicate item ID: ${id}.`);
+    itemIds.add(id);
+    if (!['business', 'matter'].includes(item.kind)) fail('Item type must be business or matter.');
+    let priority = null;
+    if (item.priority !== null) {
+      object(item.priority, 'Priority position');
+      priority = { x: number(item.priority.x, 'Urgency', 0, 100), y: number(item.priority.y, 'Importance', 0, 100) };
+    }
+    const createdAt = string(item.createdAt, 'Creation date', 32);
+    if (!/^\d{4}-\d{2}-\d{2}T/.test(createdAt) || !Number.isFinite(Date.parse(createdAt)) || Date.parse(createdAt) < 0 || Date.parse(createdAt) > MAX_TIMESTAMP) {
+      fail('Item creation date must be a valid ISO date between 1970 and 2100.');
+    }
+    return {
+      id, title: string(item.title, 'Item title', 180), kind: item.kind,
+      notes: string(item.notes, 'Item notes', 4000, true),
+      level: number(item.level, 'Item frequency', 1, levelCount, true),
+      priority, scoreX: number(item.scoreX, 'Score position', 0, 100),
+      completed: bool(item.completed, 'Completion status'), createdAt: new Date(createdAt).toISOString(),
+    };
+  });
+  let timer = null;
+  if (input.timer !== null) {
+    const active = object(input.timer, 'Timer');
+    timer = { itemId: reference(active.itemId, 'Timer item ID'), title: string(active.title, 'Timer title', 180), startedAt: timestamp(active.startedAt, 'Timer start') };
+  }
+  if (!Array.isArray(input.sessions) || input.sessions.length > 50_000) fail('Sessions must be a list of at most 50,000 records.');
+  const sessionIds = new Set();
+  const sessions = input.sessions.map((value, index) => {
+    const session = object(value, `Session ${index + 1}`);
+    const id = identifier(session.id, 'Session ID');
+    if (sessionIds.has(id)) fail(`Duplicate session ID: ${id}.`);
+    sessionIds.add(id);
+    const startedAt = timestamp(session.startedAt, 'Session start');
+    const endedAt = timestamp(session.endedAt, 'Session end');
+    if (endedAt < startedAt) fail('A session cannot end before it starts.');
+    const durationMs = number(session.durationMs, 'Session duration', 0, endedAt - startedAt, true);
+    return { id, itemId: reference(session.itemId, 'Session item ID'), title: string(session.title, 'Session title', 180), startedAt, endedAt, durationMs };
+  });
+  return { version: 1, items, mood, settings: { levelCount, levelDescriptions }, timer, sessions };
+}
+
+export function createInitialState({ demo = true } = {}) {
+  const createdAt = new Date().toISOString();
+  const make = (id, title, kind, level, priority, scoreX = 50) => ({ id, title, kind, level, priority, scoreX, notes: '', completed: false, createdAt });
+  return {
+    version: 1,
+    items: demo ? [
+      make('demo-proposal', 'Draft the project proposal', 'business', 3, { x: 78, y: 80 }),
+      make('demo-planning', 'Plan next month', 'business', 3, { x: 29, y: 74 }),
+      make('demo-email', 'Reply to emails', 'business', 3, { x: 76, y: 30 }),
+      make('demo-portfolio', 'Refresh the portfolio', 'business', 3, null),
+      make('demo-reading', 'Read a chapter', 'matter', 2, null, 25),
+      make('demo-walk', 'Take a mindful walk', 'matter', 3, { x: 23, y: 27 }, 55),
+      make('demo-sketch', 'Sketch an idea', 'matter', 4, null, 40),
+    ] : [],
+    mood: { label: 'Focused', level: 3 },
+    settings: { levelCount: 5, levelDescriptions: ['', '', '', '', ''] },
+    timer: null,
+    sessions: [],
+  };
+}
+
+function freeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.values(value).forEach(freeze);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+let storageStatus = { ok: true, message: 'Saved on this device' };
+let state = freeze(createInitialState());
+const listeners = new Set();
+
+function storage() {
+  if (typeof globalThis.localStorage === 'undefined') fail('Browser storage is unavailable.');
+  return globalThis.localStorage;
+}
+
+try {
+  const saved = storage().getItem(STORAGE_KEY);
+  if (saved !== null) {
+    if (saved.length > MAX_IMPORT_LENGTH) fail('Saved data exceeds the supported size.');
+    state = freeze(validateState(JSON.parse(saved)));
+  }
+} catch (error) {
+  // Reading must never replace malformed data. Export/recovery remains a user choice.
+  storageStatus = { ok: false, message: `Could not load saved data: ${error.message} Changes are currently in memory; export a backup before leaving.` };
+}
+
+function save() {
+  try {
+    storage().setItem(STORAGE_KEY, JSON.stringify(state));
+    storageStatus = { ok: true, message: 'Saved on this device' };
+  } catch (error) {
+    storageStatus = { ok: false, message: `Could not save on this device: ${error.message} Export a backup before leaving.` };
+  }
+}
+
+function commit(nextState) {
+  state = freeze(nextState);
+  save();
+  for (const listener of [...listeners]) {
+    try { listener(state); } catch (error) { console.error('Cadence subscriber failed:', error); }
+  }
+  return state;
+}
+
+/** Stable, read-only snapshot. Call update() to edit it. */
+export function getState() { return state; }
+
+/** Edits are transactional: invalid changes do not affect state or saved data. */
+export function update(mutator) {
+  if (typeof mutator !== 'function') fail('An update callback is required.');
+  const draft = clone(state);
+  mutator(draft);
+  const count = draft.settings?.levelCount;
+  if (Number.isInteger(count) && count >= 1 && count <= 12) {
+    // A reduced scale retains every activity, moving former upper levels to the new top.
+    for (const item of draft.items ?? []) {
+      if (Number.isInteger(item.level)) item.level = Math.min(count, Math.max(1, item.level));
+    }
+    if (Number.isInteger(draft.mood?.level)) draft.mood.level = Math.min(count, Math.max(1, draft.mood.level));
+    if (Array.isArray(draft.settings.levelDescriptions)) {
+      while (draft.settings.levelDescriptions.length < count) draft.settings.levelDescriptions.push('');
+    }
+  }
+  return commit(validateState(draft));
+}
+
+export function subscribe(listener) {
+  if (typeof listener !== 'function') fail('A subscription callback is required.');
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function getStorageStatus() { return { ...storageStatus }; }
+export function exportData() { return JSON.stringify(state, null, 2); }
+
+/** Strict backup replacement; parsing and all validation complete before any mutation. */
+export function importData(text) {
+  if (typeof text !== 'string' || text.length > MAX_IMPORT_LENGTH) fail('Choose a JSON backup smaller than 5 MB.');
+  let input;
+  try { input = JSON.parse(text); } catch { fail('This file is not valid JSON. Choose a Cadence backup.'); }
+  return commit(validateState(input));
+}
+
+export function resetData({ demo = true } = {}) { return commit(validateState(createInitialState({ demo }))); }
