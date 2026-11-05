@@ -41,6 +41,27 @@ async function dragTo(source, target, xFraction, yFraction = 0.5) {
   await page.waitForTimeout(300); // The UI intentionally suppresses the synthetic post-drag click.
 }
 
+async function assertReadableText(label) {
+  const result = await page.evaluate(() => {
+    const primary = '.library-card-text strong,.map-card strong,.score-card>span:last-child,.focus-label,.focus-session-copy h4';
+    const supporting = '.section-description,.library-card-text small,.map-card-kind,.axis-label,.score-level-label strong,.score-level-label small,.page-subtitle,.completed-toggle,.focus-calendar-note,.focus-day-name,.focus-day-total,.nav-item,.nav-item span,.mood-choice small,.section-label,.eyebrow,.board-footer,.board-footer>span,.board-footer .legend>span';
+    const inspect = (selector, minimum) => [...document.querySelectorAll(selector)].filter(node => node.getClientRects().length && getComputedStyle(node).display !== 'none').map(node => ({
+      text: node.textContent.trim().slice(0, 70), size: Number.parseFloat(getComputedStyle(node).fontSize), minimum,
+    })).filter(entry => entry.size < minimum);
+    return [...inspect(primary, 14), ...inspect(supporting, 12)];
+  });
+  assert.deepEqual(result, [], `${label}: text below the readable size floor: ${JSON.stringify(result)}`);
+}
+
+async function assertCardColor(selector, background, foreground) {
+  const colors = await page.locator(selector).evaluate(node => {
+    const text = node.querySelector('.library-card-text strong, strong, .score-card>span:last-child') || node;
+    return { background: getComputedStyle(node).backgroundColor, foreground: getComputedStyle(text).color };
+  });
+  assert.equal(colors.background, background, `${selector}: background color`);
+  assert.equal(colors.foreground, foreground, `${selector}: readable text color`);
+}
+
 try {
   await page.goto(base, { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
@@ -50,6 +71,7 @@ try {
     assert.equal(await page.locator('.library-card').count(), 7);
     assert.equal(await page.locator('.map-card').count(), 4);
     assert.equal(await page.locator('.library-card.is-placed').count(), 4);
+    await assertReadableText('Desktop priority');
     await page.screenshot({ path: path.join(output, 'priority-desktop.png'), fullPage: true });
   });
 
@@ -85,6 +107,51 @@ try {
     await nav('strings');
   });
 
+  await test('Item colors support picker, hex, swatches, automatic reset and bright board copies', async () => {
+    await page.locator(`.score-card[data-item-id="${matterId}"]`).click();
+    await page.getByTestId('item-color').evaluate(input => {
+      input.value = '#000000';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    assert.equal(await page.getByTestId('item-color-hex').inputValue(), '#000000');
+    await page.getByTestId('save-item').click();
+    assert.equal((await readState()).items.find(item => item.id === matterId).color, '#000000');
+    await assertCardColor(`.score-card[data-item-id="${matterId}"]`, 'rgb(0, 0, 0)', 'rgb(255, 255, 255)');
+    await page.reload({ waitUntil: 'networkidle' });
+    await assertCardColor(`.score-card[data-item-id="${matterId}"]`, 'rgb(0, 0, 0)', 'rgb(255, 255, 255)');
+
+    await page.locator(`.score-card[data-item-id="${matterId}"]`).click();
+    await page.getByTestId('item-color-hex').fill('#ffffff');
+    await page.getByTestId('save-item').click();
+    await assertCardColor(`.score-card[data-item-id="${matterId}"]`, 'rgb(255, 255, 255)', 'rgb(0, 0, 0)');
+    await nav('priority');
+    await assertCardColor(`.library-card[data-item-id="${matterId}"]`, 'rgb(255, 255, 255)', 'rgb(0, 0, 0)');
+    await page.locator(`.library-card[data-item-id="${matterId}"]`).click();
+    await page.getByRole('button', { name: 'Use Evergreen', exact: true }).click();
+    await page.locator('#item-form [name="placed"]').check();
+    await page.getByTestId('save-item').click();
+    await assertCardColor(`.map-card[data-item-id="${matterId}"]`, 'rgb(50, 94, 75)', 'rgb(255, 255, 255)');
+    const dimmed = page.locator(`.library-card.is-placed[data-item-id="${matterId}"]`);
+    assert.equal(await dimmed.count(), 1);
+    assert.notEqual(await dimmed.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(50, 94, 75)');
+
+    await nav('strings');
+    await assertCardColor(`.score-card[data-item-id="${matterId}"]`, 'rgb(50, 94, 75)', 'rgb(255, 255, 255)');
+    await page.locator(`.score-card[data-item-id="${matterId}"]`).click();
+    await page.locator('[data-color-reset]').click();
+    await page.getByTestId('save-item').click();
+    assert.equal((await readState()).items.find(item => item.id === matterId).color, null);
+    assert.equal(await page.locator(`.score-card.has-custom-color[data-item-id="${matterId}"]`).count(), 0);
+    await page.locator(`.score-card[data-item-id="${matterId}"]`).click();
+    await page.getByTestId('item-color-hex').fill('#xyzxyz');
+    await page.getByTestId('save-item').click();
+    assert.equal(await page.locator('#modal').evaluate(node => node.open), true, 'Invalid hex must not close the item form');
+    assert.equal((await readState()).items.find(item => item.id === matterId).color, null);
+    await page.getByTestId('item-color-hex').fill('#123456');
+    await page.getByTestId('save-item').click();
+    assert.equal((await readState()).items.find(item => item.id === matterId).color, '#123456');
+  });
+
   await test('Score dragging changes custom frequency and mood filtering matches it', async () => {
     await dragTo(page.locator(`.score-card[data-item-id="${matterId}"]`), page.locator('.score-lane[data-level="5"]'), 0.6);
     assert.equal((await readState()).items.find(item => item.id === matterId).level, 5);
@@ -98,6 +165,7 @@ try {
     assert.equal(await page.locator('.score-card').count(), 1);
     assert.equal(await page.locator(`.score-card[data-item-id="${matterId}"]`).count(), 1);
     await page.locator('#match-only').uncheck();
+    await assertReadableText('Desktop strings');
     await page.screenshot({ path: path.join(output, 'strings-desktop.png'), fullPage: true });
   });
 
@@ -139,6 +207,7 @@ try {
     assert.equal(saved.title, 'QA revised matter');
     assert.equal(saved.completed, true);
     assert.equal(saved.priority.x, 1);
+    assert.equal(saved.color, '#123456', 'Unrelated edits and scale changes preserve custom color');
   });
 
   let backup;
@@ -149,6 +218,7 @@ try {
     const download = await downloadEvent;
     backup = JSON.parse(await readFile(await download.path(), 'utf8'));
     assert.equal(backup.items.length, 8);
+    assert.equal(backup.items.find(item => item.id === matterId).color, '#123456');
     await page.locator('#backup-file').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"version":999}') });
     await page.locator('#confirm-action').click();
     assert.equal((await readState()).items.length, 8);
@@ -179,6 +249,7 @@ try {
     assert.match(calendar, /BEGIN:VCALENDAR\r\n/);
     assert.match(calendar, /SUMMARY:QA focus session\\, with a comma/);
     assert.match(calendar, /DTSTART:\d{8}T\d{6}Z/);
+    await assertReadableText('Desktop focus');
     await page.screenshot({ path: path.join(output, 'focus-desktop.png'), fullPage: true });
   });
 
@@ -189,6 +260,7 @@ try {
     await page.locator('#confirm-action').click();
     assert.equal((await readState()).sessions.length, 0);
     assert.equal((await readState()).items.length, 8);
+    assert.equal((await readState()).items.find(item => item.id === matterId).color, '#123456', 'Backup restore retains custom colors');
   });
 
   await test('Mobile views fit the viewport and allow form-based item entry', async () => {
@@ -197,6 +269,7 @@ try {
       await nav(view);
       const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
       assert.ok(widths.document <= widths.viewport + 1, `${view}: horizontal page overflow ${JSON.stringify(widths)}`);
+      await assertReadableText(`Mobile ${view}`);
       await page.screenshot({ path: path.join(output, `${view}-mobile.png`), fullPage: true });
     }
     await nav('priority');
@@ -237,6 +310,20 @@ try {
       assert.equal(overlap, false, `Score cards overlap: ${first.id} and ${second.id}`);
     }
     await page.screenshot({ path: path.join(output, 'strings-long-titles-mobile.png'), fullPage: true });
+  });
+
+  await test('Existing version-one backups without colors remain compatible', async () => {
+    const legacy = structuredClone(backup);
+    for (const item of legacy.items) delete item.color;
+    await page.locator('.avatar[data-action="settings"]').click();
+    await page.locator('#backup-file').setInputFiles({ name: 'legacy-backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(legacy)) });
+    await page.locator('#confirm-action').click();
+    const imported = await readState();
+    assert.equal(imported.items.length, legacy.items.length);
+    assert.deepEqual(imported.items.map(item => item.title), legacy.items.map(item => item.title));
+    assert.ok(imported.items.every(item => item.color === null));
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.ok((await readState()).items.every(item => item.color === null));
   });
 
   assert.deepEqual(errors, [], 'Browser should not emit uncaught JavaScript errors');

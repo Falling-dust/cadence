@@ -28,6 +28,14 @@ const bool = (value, name) => {
 const identifier = (value, name) => string(value, name, 120);
 const reference = (value, name) => value === null ? null : identifier(value, name);
 const timestamp = (value, name) => number(value, name, 0, MAX_TIMESTAMP, true);
+const itemColor = value => {
+  // Version-1 workspaces created before color customization have no color field.
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) {
+    fail('Item color must be null or a six-digit hexadecimal color such as #3a7456.');
+  }
+  return value.toLowerCase();
+};
 
 /** Validate an entire backup, returning only recognized schema fields. */
 export function validateState(input) {
@@ -59,7 +67,7 @@ export function validateState(input) {
       fail('Item creation date must be a valid ISO date between 1970 and 2100.');
     }
     return {
-      id, title: string(item.title, 'Item title', 180), kind: item.kind,
+      id, title: string(item.title, 'Item title', 180), kind: item.kind, color: itemColor(item.color),
       notes: string(item.notes, 'Item notes', 4000, true),
       level: number(item.level, 'Item frequency', 1, levelCount, true),
       priority, scoreX: number(item.scoreX, 'Score position', 0, 100),
@@ -89,7 +97,7 @@ export function validateState(input) {
 
 export function createInitialState({ demo = true } = {}) {
   const createdAt = new Date().toISOString();
-  const make = (id, title, kind, level, priority, scoreX = 50) => ({ id, title, kind, level, priority, scoreX, notes: '', completed: false, createdAt });
+  const make = (id, title, kind, level, priority, scoreX = 50) => ({ id, title, kind, color: null, level, priority, scoreX, notes: '', completed: false, createdAt });
   return {
     version: 1,
     items: demo ? [

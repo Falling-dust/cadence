@@ -1,7 +1,7 @@
 .focus-workspace{max-width:1120px;margin:0 auto;color:var(--ink,#243e36)}
 .focus-workspace svg{width:19px;height:19px;flex-shrink:0}
 .focus-intro{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:6px 0 26px}
-.focus-chip,.focus-eyebrow{font-size:10px;font-weight:700;letter-spacing:1.65px;color:#78837a}
+.focus-chip,.focus-eyebrow{font-size:12px;font-weight:700;letter-spacing:1.65px;color:#78837a}
 .focus-chip{display:inline-block;background:#e9eee7;padding:7px 10px;border-radius:5px;color:#51715b}
 .focus-intro h2{font-family:Georgia,'Times New Roman',serif;font-size:35px;letter-spacing:-1px;font-weight:400;margin:13px 0 7px}
 .focus-intro p{font-size:13px;color:#78837a;line-height:1.6;margin:0}
@@ -9,13 +9,13 @@
 .focus-export:disabled{opacity:.45;cursor:default}
 .focus-timer-card{background:#fff;border:1px solid #e5e7df;border-radius:18px;display:grid;grid-template-columns:minmax(0,1fr) 260px;overflow:hidden;margin-bottom:28px;min-height:365px}
 .focus-timer-main{padding:30px 40px 32px;display:flex;align-items:center;flex-direction:column}
-.focus-timer-status{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:1.5px;font-weight:700;color:#7b847c}
+.focus-timer-status{display:flex;align-items:center;gap:7px;font-size:12px;letter-spacing:1.5px;font-weight:700;color:#7b847c}
 .focus-status-dot{width:6px;height:6px;border-radius:50%;background:#aab5a5}
 .is-running .focus-status-dot{background:#5e886d;box-shadow:0 0 0 4px #edf2ea}
 .focus-clock{font-size:clamp(40px,5vw,68px);font-variant-numeric:tabular-nums;font-weight:400;letter-spacing:-2px;line-height:1.2;margin:16px 0 20px}
 .focus-form{width:100%;max-width:385px;display:grid;grid-template-columns:1fr;gap:7px}
-.focus-label{font-size:11px;font-weight:650;color:#536055;display:flex;align-items:center;gap:6px}
-.focus-label span{font-size:10px;font-weight:400;color:#93998f}
+.focus-label{font-size:12px;font-weight:650;color:#536055;display:flex;align-items:center;gap:6px}
+.focus-label span{font-size:12px;font-weight:400;color:#93998f}
 .focus-input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #dde3d8;border-radius:7px;background:#fcfcf9;color:#334a3b;font:inherit;font-size:12px;margin-bottom:8px;min-height:39px}
 .focus-input:focus{outline:2px solid #7b9c86;outline-offset:2px}
 .focus-start{display:flex!important;align-items:center;justify-content:center;gap:9px;min-height:43px;align-self:center;padding:11px 28px!important;margin-top:8px;font-size:12px!important;background:#325e4b!important;color:#fff!important;border:1px solid #325e4b!important;border-radius:8px}
@@ -26,34 +26,34 @@
 .focus-orbit i:nth-child(2){transform:rotate(95deg) scaleX(.48)}
 .focus-orbit i:nth-child(3){transform:rotate(155deg) scaleX(.48)}
 .focus-orbit span{font-size:24px;color:#577a60}
-.focus-side-note .focus-eyebrow{font-size:9px;margin:5px 0 10px}
+.focus-side-note .focus-eyebrow{font-size:12px;margin:5px 0 10px}
 .focus-side-note strong{font-size:28px;font-weight:500;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
-.focus-side-note>span{font-size:11px;color:#78837a;margin-top:3px}
+.focus-side-note>span{font-size:12px;color:#78837a;margin-top:3px}
 .focus-side-note>p:last-child{font-family:Georgia,'Times New Roman',serif;font-style:italic;line-height:1.65;font-size:14px;color:#7d8978;margin:24px 0 0}
 .focus-running-title{font-size:19px;font-weight:500;margin:0 0 8px;text-align:center;overflow-wrap:anywhere;max-width:100%}
 .focus-running-since{font-size:12px;color:#78837a;margin:0 0 20px}
 .is-running .focus-timer-main{justify-content:center}
 .focus-calendar{background:#fff;border:1px solid #e5e7df;border-radius:18px;overflow:hidden;padding:26px 28px 15px}
 .focus-calendar-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}
-.focus-calendar-heading .focus-eyebrow{font-size:9px;margin:0 0 7px}
+.focus-calendar-heading .focus-eyebrow{font-size:12px;margin:0 0 7px}
 .focus-calendar-heading h2{font-size:19px;font-weight:500;margin:0}
 .focus-week-controls{display:flex;gap:9px;align-items:center}
 .focus-week-controls .icon-button{border:1px solid #e7e9e2;border-radius:7px;width:29px;height:29px;padding:5px;color:#6d7d70;background:#fff;display:grid;place-items:center;cursor:pointer}
 .focus-week-controls svg{width:15px;height:15px}
-.focus-today{font-size:10px!important;padding:7px 10px!important;min-height:29px;background:#f8f9f5;border:1px solid #e7e9e2;border-radius:6px;color:#617365;cursor:pointer}
-.focus-week-title{font-size:11px;white-space:nowrap;color:#78837a}
+.focus-today{font-size:12px!important;padding:7px 10px!important;min-height:29px;background:#f8f9f5;border:1px solid #e7e9e2;border-radius:6px;color:#617365;cursor:pointer}
+.focus-week-title{font-size:12px;white-space:nowrap;color:#78837a}
 .focus-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;border-bottom:1px solid #edf0e8;padding-bottom:22px}
 .focus-day{display:flex;flex-direction:column;align-items:center;gap:7px;background:#f8f9f5;border:1px solid transparent;padding:12px 6px 10px;border-radius:9px;color:#63745f;cursor:pointer;font:inherit}
 .focus-day:hover{border-color:#a9bdab;background:#f0f3eb}
 .focus-day.is-selected{background:#e9eee4;border-color:#a9bba4;color:#355c40}
-.focus-day-name{font-size:10px;color:#7c8778}
+.focus-day-name{font-size:12px;color:#7c8778}
 .focus-day-number{font-size:22px;position:relative;line-height:1.3}
 .focus-day-number i{display:none;position:absolute;right:-6px;top:1px;width:4px;height:4px;background:#629273;border-radius:50%}
 .focus-day.is-today .focus-day-number i{display:block}
-.focus-day-total{font-size:10px;font-variant-numeric:tabular-nums;color:#8b9685;min-height:12px}
+.focus-day-total{font-size:12px;font-variant-numeric:tabular-nums;color:#8b9685;min-height:12px}
 .focus-session-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 11px}
 .focus-session-heading h3{font-size:13px;font-weight:600;margin:0}
-.focus-session-heading>span{font-size:11px;color:#84907e}
+.focus-session-heading>span{font-size:12px;color:#84907e}
 .focus-session-heading>span>span{padding:0 5px}
 .focus-session{display:flex;align-items:center;gap:13px;padding:16px 0;border-bottom:1px solid #f0f1ea}
 .focus-session:last-child{border-bottom:0}
@@ -61,7 +61,7 @@
 .focus-session-icon svg{width:17px;height:17px}
 .focus-session-copy{min-width:0;flex:1}
 .focus-session-copy h4{margin:0 0 6px;font-size:13px;font-weight:500;overflow-wrap:anywhere}
-.focus-session-copy p{margin:0;font-size:10px;color:#8c9587}
+.focus-session-copy p{margin:0;font-size:12px;color:#8c9587}
 .focus-session-copy p>span{padding:0 3px}
 .focus-session-duration{font-size:14px;font-variant-numeric:tabular-nums;font-weight:500}
 .focus-delete{display:grid;place-items:center;width:28px;height:28px;background:transparent;border:0;border-radius:5px;color:#9da596;cursor:pointer}
@@ -70,13 +70,71 @@
 .focus-no-sessions{text-align:center;padding:27px 16px 34px;color:#8a9584}
 .focus-no-sessions>span{background:#f5f6ef;color:#a0af94;border-radius:50%;width:43px;height:43px;display:grid;place-items:center;margin:0 auto 11px}
 .focus-no-sessions h3{font-family:Georgia,'Times New Roman',serif;font-size:19px;font-weight:400;color:#6e8067;margin:0 0 8px}
-.focus-no-sessions p{font-size:11px;line-height:1.6;margin:0}
-.focus-calendar-note{font-size:10px;color:#9ca393;margin:12px 0 0;border-top:1px solid #f1f2ec;padding-top:12px;line-height:1.5}
+.focus-no-sessions p{font-size:12px;line-height:1.6;margin:0}
+.focus-calendar-note{font-size:12px;color:#9ca393;margin:12px 0 0;border-top:1px solid #f1f2ec;padding-top:12px;line-height:1.5}
 .focus-footnote{display:flex;align-items:flex-start;gap:9px;color:#97a18f;padding:15px 4px}
 .focus-footnote svg{width:15px;height:15px;flex-shrink:0;margin-top:1px}
-.focus-footnote p{font-size:10px;line-height:1.65;margin:0}
+.focus-footnote p{font-size:12px;line-height:1.65;margin:0}
 .focus-footnote strong{font-weight:600;color:#7f8f75}
 .focus-workspace button:focus-visible{outline:2px solid #537e61;outline-offset:3px}
 @media(max-width:1000px){.focus-timer-card{grid-template-columns:minmax(0,1fr) 210px}.focus-calendar-heading{align-items:flex-start;flex-direction:column}.focus-week-controls{align-self:flex-end}.focus-timer-main{padding:28px}.focus-calendar{padding:22px}}
-@media(max-width:620px){.focus-intro{align-items:flex-start;flex-direction:column;gap:15px}.focus-intro h2{font-size:30px}.focus-timer-card{grid-template-columns:1fr}.focus-timer-main{padding:24px 21px}.focus-side-note{display:none}.focus-clock{font-size:54px}.focus-calendar{padding:20px 12px 12px}.focus-week-controls{gap:5px;width:100%;justify-content:space-between;align-self:stretch}.focus-week-title{font-size:10px}.focus-week{gap:4px}.focus-day{padding:11px 3px;gap:5px}.focus-day-number{font-size:19px}.focus-day-name,.focus-day-total{font-size:9px}.focus-session-heading>span{font-size:9px}.focus-session{gap:9px}.focus-session-duration{font-size:12px}.focus-session-icon{width:28px;height:28px}.focus-session-copy h4{font-size:12px}.focus-session-copy p{font-size:9px}.focus-export{font-size:11px!important}.focus-no-sessions{padding:25px 8px}.focus-footnote{padding:12px 0}.focus-session-heading{flex-wrap:wrap}}
+@media(max-width:620px){.focus-intro{align-items:flex-start;flex-direction:column;gap:15px}.focus-intro h2{font-size:30px}.focus-timer-card{grid-template-columns:1fr}.focus-timer-main{padding:24px 21px}.focus-side-note{display:none}.focus-clock{font-size:54px}.focus-calendar{padding:20px 12px 12px}.focus-week-controls{gap:5px;width:100%;justify-content:space-between;align-self:stretch}.focus-week-title{font-size:12px}.focus-week{gap:4px}.focus-day{padding:11px 3px;gap:5px}.focus-day-number{font-size:19px}.focus-day-name,.focus-day-total{font-size:12px}.focus-session-heading>span{font-size:12px}.focus-session{gap:9px}.focus-session-duration{font-size:12px}.focus-session-icon{width:28px;height:28px}.focus-session-copy h4{font-size:12px}.focus-session-copy p{font-size:12px}.focus-export{font-size:12px!important}.focus-no-sessions{padding:25px 8px}.focus-footnote{padding:12px 0}.focus-session-heading{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.focus-workspace *{animation:none!important;transition:none!important}}
+
+/* Larger, consistent reading sizes for the timer and its calendar. */
+.focus-chip,.focus-eyebrow,.focus-side-note .focus-eyebrow,.focus-calendar-heading .focus-eyebrow{font-size:12px;letter-spacing:1.2px;color:#62755e}
+.focus-intro p{font-size:16px;color:#66775f;line-height:1.7}
+.focus-timer-status{font-size:12px;letter-spacing:1px;color:#66795f}
+.focus-form{max-width:435px;gap:10px}
+.focus-label{font-size:14px;color:#526b49}
+.focus-label span{font-size:12px;color:#728466}
+.focus-input{font-size:16px;min-height:46px;padding:11px 12px}
+.focus-start{font-size:15px!important;min-height:46px;margin-top:10px}
+.focus-side-note>span{font-size:14px;color:#64795c}
+.focus-side-note>p:last-child{font-size:16px;color:#667a5d;line-height:1.7}
+.focus-running-title{font-size:22px;line-height:1.5}
+.focus-running-since{font-size:14px;color:#687b60}
+.focus-calendar-heading h2{font-size:22px}
+.focus-week-controls .icon-button{width:38px;height:38px}
+.focus-week-controls svg{width:18px;height:18px}
+.focus-today{font-size:13px!important;min-height:38px;padding:8px 12px!important}
+.focus-week-title{font-size:13px;color:#667c5b}
+.focus-day{padding:15px 6px 13px;gap:8px}
+.focus-day-name,.focus-day-total{font-size:13px;color:#667b59}
+.focus-day-number{font-size:26px}
+.focus-session-heading h3{font-size:17px}
+.focus-session-heading>span{font-size:13px;color:#667d58}
+.focus-session-copy h4{font-size:16px;line-height:1.5}
+.focus-session-copy p{font-size:12px;color:#6f815f;line-height:1.7}
+.focus-session-duration{font-size:16px}
+.focus-delete{width:38px;height:38px;color:#6c7e5f}
+.focus-delete svg{width:18px;height:18px}
+.focus-no-sessions h3{font-size:23px}
+.focus-no-sessions p{font-size:14px;color:#6b7f5d;line-height:1.75}
+.focus-calendar-note{font-size:12px;color:#718565;line-height:1.7}
+.focus-footnote p{font-size:13px;color:#6d815f;line-height:1.7}
+.focus-footnote svg{width:18px;height:18px;margin-top:3px}
+@media(max-width:620px){
+  .focus-intro p{font-size:15px}
+  .focus-export{font-size:14px!important;min-height:44px}
+  .focus-timer-main{padding:28px 19px}
+  .focus-clock{font-size:52px}
+  .focus-calendar{padding:22px 12px 16px}
+  .focus-week-controls{gap:6px;flex-wrap:wrap;justify-content:space-between}
+  .focus-week-title{font-size:12px;white-space:normal;flex:1;max-width:180px;text-align:center}
+  .focus-week-controls .icon-button{width:35px;height:38px}
+  .focus-today{font-size:12px!important;padding:8px 10px!important}
+  .focus-week{gap:4px;padding-bottom:20px}
+  .focus-day{padding:13px 2px;gap:6px}
+  .focus-day-name,.focus-day-total{font-size:12px}
+  .focus-day-number{font-size:23px}
+  .focus-session-heading>span{font-size:12px;line-height:1.6}
+  .focus-session{display:grid;grid-template-columns:30px minmax(0,1fr) 38px;gap:8px;padding:18px 0}
+  .focus-session-icon{grid-column:1;grid-row:1;width:30px;height:32px}
+  .focus-session-copy{grid-column:2;grid-row:1}
+  .focus-session-copy h4{font-size:15px}
+  .focus-session-copy p{font-size:12px;line-height:1.6}
+  .focus-session-duration{grid-column:2;grid-row:2;font-size:15px}
+  .focus-delete{grid-column:3;grid-row:1 / span 2}
+  .focus-footnote p{font-size:13px}
+}

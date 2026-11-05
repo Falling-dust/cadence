@@ -1,6 +1,8 @@
 # Cadence
 
-A personal workspace for priorities, mood, and time. This first version is a dependency-free browser application: static HTML, CSS, and JavaScript, with no account or database required for local use.
+A personal workspace for priorities, mood, and time. Cadence is a dependency-free browser application: static HTML, CSS, and JavaScript. The hosted app opens without a login, and every visitor has a separate workspace stored in their own browser. The source repository can remain private independently of the site's access setting.
+
+[Open Cadence](https://cadence-priority-and-mood.avidpoppy3.chatgpt.site) · [Private source repository](https://github.com/Falling-dust/cadence)
 
 ## Run locally
 
@@ -20,11 +22,19 @@ Open **http://127.0.0.1:4175**. No `npm install` is needed. The preview server l
 
 Dragging has a form-based alternative for keyboard and touch users. Sample items make the initial layout easier to explore; they can be edited or removed.
 
+## Readability and item colors
+
+Task titles and form controls use larger text, with supporting labels kept readable on desktop and mobile. The layout adapts to narrow screens without reducing task titles to tiny type.
+
+Open an item to choose a preset color, use the native color picker, or enter a six-digit hex color such as `#325e4b`. The chosen color follows the item across the priority map and musical score. Text switches between black and white to remain readable. On the priority map, the library copy remains dimmed after placement. Choose **Automatic** to restore the default colors for that item type.
+
 ## Data and backups
 
 Data is saved in this browser's local storage under `cadence.v1`. It is specific to the browser profile and site address. Hosting the application does **not** make your task data synchronize between devices. Clearing site data, changing browsers, or moving between the local and hosted URLs will produce a separate workspace.
 
 Use **Export** to download a JSON backup. **Import** validates the backup and replaces the current workspace after confirmation; export first if you want to keep both. Invalid input leaves your current data unchanged. Keep backups somewhere you trust because they contain your item text and session history. Storage failures are reported in the app.
+
+Existing saved workspaces and version-one backups remain compatible. Items created before custom colors were introduced use Automatic colors until you choose one. Backups include any custom item colors.
 
 ## Source layout
 
@@ -32,6 +42,8 @@ Use **Export** to download a JSON backup. **Import** validates the backup and re
 dist/index.html     App shell and metadata
 dist/app.js         Navigation, shared item library, priority map, string score
 dist/styles.css     Responsive visual design
+dist/colors.js      Item palette and text-contrast calculations
+dist/colors.css     Custom color cards and color-picker controls
 dist/store.js       Shared state, validation, persistence, imports and exports
 dist/focus.js       Timer, session calendar, and calendar export
 dist/focus.css      Focus module styles
@@ -48,5 +60,7 @@ npm test
 ```
 
 The state tests use Node's built-in test runner. Browser smoke tests additionally use Playwright and a local Chromium-compatible browser; `scripts/browser-test.mjs` documents the optional executable/package overrides. No remote service is required for ordinary app use.
+
+With the local server running, use `npm run test:browser` to exercise dragging, shared items, colors, backups, timers, responsive layout, and readable text sizes. Screenshots are saved in the ignored `artifacts/` folder.
 
 The `.openai/hosting.json` manifest describes the static Site deployment. The files in `dist/` can also be served by any conventional static web host.

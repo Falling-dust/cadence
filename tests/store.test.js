@@ -134,3 +134,68 @@ test('valid backup round-trips and removes unrecognized fields', async () => {
   assert.equal('unrecognized' in store.getState(), false);
   assert.deepEqual(JSON.parse(store.exportData()), validateState(input));
 });
+
+test('older version-1 workspaces load and import with default colors without losing data', async () => {
+  const legacy = createInitialState();
+  for (const item of legacy.items) delete item.color;
+  legacy.items[0].notes = 'Keep my existing notes and coordinates';
+  legacy.mood.label = 'My saved mood';
+  const original = JSON.stringify(legacy);
+  const loaded = await freshStore(original);
+  assert.equal(loaded.store.getStorageStatus().ok, true);
+  assert.equal(loaded.writes, 0);
+  assert.equal(loaded.records.get('cadence.v1'), original);
+  assert.ok(loaded.store.getState().items.every(item => item.color === null));
+  const withoutColors = JSON.parse(loaded.store.exportData());
+  for (const item of withoutColors.items) delete item.color;
+  assert.deepEqual(withoutColors, legacy);
+
+  loaded.store.resetData({ demo: false });
+  loaded.store.importData(original);
+  assert.equal(loaded.store.getState().version, 1);
+  assert.equal(loaded.store.getState().items[0].notes, legacy.items[0].notes);
+  assert.deepEqual(loaded.store.getState().items[0].priority, legacy.items[0].priority);
+  assert.ok(loaded.store.getState().items.every(item => item.color === null));
+});
+
+test('custom colors normalize and survive shared edits, level changes, reloads and backups', async () => {
+  const { store, records } = await freshStore();
+  store.update(draft => {
+    draft.items.find(item => item.id === 'demo-reading').color = '#A1B2C3';
+    draft.items.find(item => item.id === 'demo-reading').priority = { x: 25, y: 75 };
+  });
+  store.update(draft => {
+    draft.items.find(item => item.id === 'demo-reading').title = 'Read something new';
+    draft.settings.levelCount = 1;
+    draft.mood.label = 'A new mood';
+  });
+  const matter = store.getState().items.find(item => item.id === 'demo-reading');
+  assert.equal(matter.color, '#a1b2c3');
+  assert.equal(matter.level, 1);
+  assert.strictEqual(store.getState().items.filter(item => item.priority).find(item => item.id === matter.id), matter);
+  assert.strictEqual(store.getState().items.filter(item => item.kind === 'matter').find(item => item.id === matter.id), matter);
+  const backup = store.exportData();
+  const reloaded = (await freshStore(records.get('cadence.v1'))).store;
+  assert.equal(reloaded.getState().items.find(item => item.id === matter.id).color, '#a1b2c3');
+  reloaded.resetData({ demo: false });
+  reloaded.importData(backup);
+  assert.equal(reloaded.exportData(), backup);
+  reloaded.update(draft => { draft.items.find(item => item.id === matter.id).color = null; });
+  assert.equal(reloaded.getState().items.find(item => item.id === matter.id).color, null);
+});
+
+test('invalid colors cannot alter current items or replace saved backups', async () => {
+  const { store, records } = await freshStore();
+  store.update(draft => { draft.items[0].color = '#123456'; });
+  const before = store.exportData();
+  const saved = records.get('cadence.v1');
+  const invalid = ['red', '#123', '#12345678', '#gggggg', ' #123456', '#123456 ', '', 'url(https://example.com)', '#123456; color:red', 123456, false, {}, ['#123456']];
+  for (const color of invalid) {
+    assert.throws(() => store.update(draft => { draft.items[0].color = color; }), /Item color/);
+    const input = JSON.parse(before);
+    input.items[0].color = color;
+    assert.throws(() => store.importData(JSON.stringify(input)), /Item color/);
+    assert.equal(store.exportData(), before);
+    assert.equal(records.get('cadence.v1'), saved);
+  }
+});
