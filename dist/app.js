@@ -1,6 +1,7 @@
 import { getState, update, subscribe, exportData, importData, resetData, getStorageStatus } from './store.js';
 import { renderFocus, bindFocus } from './focus.js';
 import { ITEM_PALETTE, itemColors, itemColorStyle } from './colors.js';
+import { downloadSnapshot } from './snapshots.js';
 
 const app = document.querySelector('#app');
 const modal = document.querySelector('#modal');
@@ -35,9 +36,19 @@ const paths = {
   spark: '<path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3Z"/>',
 };
 export function icon(name) { return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.clock}</svg>`; }
-function toast(message) {
-  const el = document.querySelector('#toast'); el.textContent = message; el.classList.add('visible');
-  clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.remove('visible'), 3500);
+function toast(message, { actionLabel, onAction, duration = 3500 } = {}) {
+  const el = document.querySelector('#toast');
+  el.replaceChildren(document.createTextNode(message));
+  el.classList.toggle('has-action', !!onAction);
+  if (onAction) {
+    const action = document.createElement('button');
+    action.type = 'button'; action.textContent = actionLabel || 'Undo';
+    action.dataset.toastAction = 'true';
+    action.addEventListener('click', () => { clearTimeout(toastTimeout); el.classList.remove('visible'); onAction(); });
+    el.append(action);
+  }
+  el.classList.add('visible');
+  clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.remove('visible'), duration);
 }
 function levelName(n) { return `String Frequency Level ${n}`; }
 function levelOptions(state, selected) { return Array.from({ length: state.settings.levelCount }, (_, i) => `<option value="${i + 1}" ${i + 1 === selected ? 'selected' : ''}>${levelName(i + 1)}${state.settings.levelDescriptions[i] ? ` · ${escape(state.settings.levelDescriptions[i])}` : ''}</option>`).join(''); }
@@ -59,21 +70,21 @@ function libraryCard(item) {
 }
 function library(state) {
   const items = visibleItems(state);
-  return `<aside class="sidebar">${view === 'priority' ? moodPanel(state) : ''}<section class="library-panel"><div class="library-heading"><h2>${view === 'priority' ? 'Your collection' : 'Your matters'}</h2><span class="count-badge">${items.length}</span></div><p class="section-description">${view === 'priority' ? 'A home for everything on your mind.' : 'Little things that fit your frequency.'}</p><label class="search-box">${icon('search')}<input id="search" type="search" placeholder="Find an item…" aria-label="Search items" value="${escape(search)}"></label>
+  return `<aside class="sidebar">${view === 'priority' ? moodPanel(state) : ''}<section class="library-panel" ${view === 'priority' ? 'data-drop-collection aria-label="Collection; drop mapped items here to remove their placement"' : ''}><div class="library-heading"><h2>${view === 'priority' ? 'Your collection' : 'Your matters'}</h2><span class="count-badge">${items.length}</span></div><p class="section-description">${view === 'priority' ? 'A home for everything on your mind.' : 'Little things that fit your frequency.'}</p><label class="search-box">${icon('search')}<input id="search" type="search" placeholder="Find an item…" aria-label="Search items" value="${escape(search)}"></label>
       ${view === 'priority' ? `<div class="filter-tabs" role="group" aria-label="Filter by kind">${[['all', 'All'], ['business', 'Business'], ['matter', 'Matter']].map(([id, text]) => `<button data-filter="${id}" class="${filter === id ? 'active' : ''}" aria-pressed="${filter === id}">${text}</button>`).join('')}</div>` : '<div class="shared-note">' + icon('matter') + ' Shared with your priority map</div>'}
-      <div class="library-items">${items.length ? items.map(libraryCard).join('') : '<div class="empty-state compact">A little space for something new.<br>Add an item to get started.</div>'}</div><button class="add-item" data-action="add" data-testid="add-item">${icon('plus')} Add ${view === 'strings' ? 'a matter' : 'an item'}</button><label class="completed-toggle"><input id="show-completed" type="checkbox" ${showCompleted ? 'checked' : ''}> Show completed</label></section><div class="sidebar-note">${icon('info')}<p>${view === 'priority' ? 'Drag an item onto the map. Its place in your collection is always kept.' : 'Each matter is a note. Give it a level, then arrange it on your score.'}</p></div></aside>`;
+      <div class="library-items">${items.length ? items.map(libraryCard).join('') : '<div class="empty-state compact">A little space for something new.<br>Add an item to get started.</div>'}</div><button class="add-item" data-action="add" data-testid="add-item">${icon('plus')} Add ${view === 'strings' ? 'a matter' : 'an item'}</button><label class="completed-toggle"><input id="show-completed" type="checkbox" ${showCompleted ? 'checked' : ''}> Show completed</label>${view === 'priority' ? `<p class="collection-return-hint">${icon('arrow')} Drag a mapped item back here to keep it in your collection.</p>` : ''}</section><div class="sidebar-note">${icon('info')}<p>${view === 'priority' ? 'Drag an item onto the map. Its place in your collection is always kept.' : 'Each matter is a note. Give it a level, then arrange it on your score.'}</p></div></aside>`;
 }
 function mapCard(item) {
-  return `<button class="map-card ${item.color ? 'has-custom-color' : ''} ${item.kind} ${item.completed ? 'is-complete' : ''}" style="--x:${item.priority.x}%;--y:${100 - item.priority.y}%;${itemColorStyle(item.color)}" data-item-id="${escape(item.id)}" data-drag-id="${escape(item.id)}" data-edit="${escape(item.id)}" data-location="map" aria-label="${escape(item.title)}, importance ${Math.round(item.priority.y)}, urgency ${Math.round(item.priority.x)}. Enter to edit, arrow keys to move."><span class="map-card-kind">${icon(item.kind)} ${item.kind === 'business' ? 'Business' : 'Matter'}<span>${icon('grip')}</span></span><strong>${escape(item.title)}</strong></button>`;
+  return `<div class="map-entry" style="--x:${item.priority.x}%;--y:${100 - item.priority.y}%;${itemColorStyle(item.color)}"><button class="map-card ${item.color ? 'has-custom-color' : ''} ${item.kind} ${item.completed ? 'is-complete' : ''}" style="${itemColorStyle(item.color)}" data-item-id="${escape(item.id)}" data-drag-id="${escape(item.id)}" data-edit="${escape(item.id)}" data-location="map" aria-label="${escape(item.title)}, importance ${Math.round(item.priority.y)}, urgency ${Math.round(item.priority.x)}. Enter to edit, arrow keys to move, Delete to remove from map only."><span class="map-card-kind">${icon(item.kind)} ${item.kind === 'business' ? 'Business' : 'Matter'}</span><strong>${escape(item.title)}</strong></button><button class="map-remove" data-unplace="${escape(item.id)}" title="Remove from map; keep in collection" aria-label="Remove ${escape(item.title)} from map; keep in collection">${icon('close')}</button></div>`;
 }
 function priorityBoard(state) {
   const items = visibleItems(state).filter(i => i.priority);
-  return `<section class="board-panel"><div class="board-heading"><div><div class="section-label">THE BIG PICTURE</div><h2>A little perspective.</h2></div><button class="text-button" data-action="guide">${icon('info')} How it works</button></div><div class="matrix-wrap"><div class="axis-label axis-y">IMPORTANCE ${icon('arrow')}</div><div class="matrix" data-testid="priority-board" aria-label="Priority coordinate map, importance increases upward, urgency increases rightward"><div class="quadrant q-plan"><span class="quadrant-number">02</span><span>Plan with care</span><small>Important, less urgent</small></div><div class="quadrant q-do"><span class="quadrant-number">01</span><span>Make it happen</span><small>Important & urgent</small></div><div class="quadrant q-later"><span class="quadrant-number">04</span><span>Leave some space</span><small>Less important, less urgent</small></div><div class="quadrant q-quick"><span class="quadrant-number">03</span><span>Keep it simple</span><small>Urgent, less important</small></div><div class="crosshair"></div>${items.map(mapCard).join('')}${!items.length ? '<div class="map-empty">' + icon('plus') + '<strong>Give your thoughts a place.</strong><span>Drag an item here, or open one to set its coordinates.</span></div>' : ''}</div><div class="axis-label axis-x"><span>LESS URGENT</span><strong>URGENCY ${icon('arrow')}</strong><span>MORE URGENT</span></div></div><div class="board-footer"><div class="legend"><span><i class="dot business-dot"></i>Business</span><span><i class="dot matter-dot"></i>Matter</span></div><span>${icon('grip')} Drag to find the right place</span></div></section>`;
+  return `<section class="board-panel"><div class="board-heading"><div><div class="section-label">THE BIG PICTURE</div><h2>A little perspective.</h2></div><div class="board-tools"><button class="button secondary snapshot-button" data-action="snapshot" data-testid="priority-snapshot">${icon('download')} Snapshot</button><button class="text-button" data-action="guide">${icon('info')} How it works</button></div></div><div class="matrix-wrap"><div class="axis-label axis-y">IMPORTANCE ${icon('arrow')}</div><div class="matrix" data-testid="priority-board" aria-label="Priority coordinate map, importance increases upward, urgency increases rightward"><div class="quadrant q-plan"><span class="quadrant-number">02</span><span>Plan with care</span><small>Important, less urgent</small></div><div class="quadrant q-do"><span class="quadrant-number">01</span><span>Make it happen</span><small>Important & urgent</small></div><div class="quadrant q-later"><span class="quadrant-number">04</span><span>Leave some space</span><small>Less important, less urgent</small></div><div class="quadrant q-quick"><span class="quadrant-number">03</span><span>Keep it simple</span><small>Urgent, less important</small></div><div class="crosshair"></div>${items.map(mapCard).join('')}${!items.length ? '<div class="map-empty">' + icon('plus') + '<strong>Give your thoughts a place.</strong><span>Drag an item here, or open one to set its coordinates.</span></div>' : ''}</div><div class="axis-label axis-x"><span>LESS URGENT</span><strong>URGENCY ${icon('arrow')}</strong><span>MORE URGENT</span></div></div><div class="board-footer"><div class="legend"><span><i class="dot business-dot"></i>Business</span><span><i class="dot matter-dot"></i>Matter</span></div><span>${icon('grip')} Drag to find the right place</span></div></section>`;
 }
 function scoreBoard(state) {
   const items = visibleItems(state).filter(i => !matchingOnly || i.level === state.mood.level);
   const levels = Array.from({ length: state.settings.levelCount }, (_, i) => state.settings.levelCount - i);
-  return `<section class="board-panel score-panel"><div class="board-heading"><div><div class="section-label">YOUR OWN COMPOSITION</div><h2>Find your frequency.</h2></div><button class="text-button" data-action="levels">${icon('settings')} Tune your levels</button></div><div class="score-toolbar"><span class="frequency-pill">${icon('spark')} ${escape(state.mood.label)} · Level ${state.mood.level}</span><label class="match-toggle"><input type="checkbox" id="match-only" ${matchingOnly ? 'checked' : ''}> My frequency only</label></div><div class="score-scroll" data-testid="score-board">${levels.map(level => `<div class="score-row ${level === state.mood.level ? 'is-current' : ''}"><div class="score-level-label"><span class="level-number">${String(level).padStart(2, '0')}</span><div><strong>String Frequency</strong><span>Level ${level}</span><small>${escape(state.settings.levelDescriptions[level - 1] || (level === state.mood.level ? 'Your current frequency' : 'Your own meaning'))}</small></div></div><div class="score-lane" data-level="${level}" aria-label="${levelName(level)}"><div class="staff-lines"></div>${items.filter(i => i.level === level).map(i => `<button class="score-card ${i.color ? 'has-custom-color' : ''} ${i.completed ? 'is-complete' : ''}" data-edit="${escape(i.id)}" data-item-id="${escape(i.id)}" data-drag-id="${escape(i.id)}" data-location="score" style="--x:${i.scoreX}%;${itemColorStyle(i.color)}" aria-label="${escape(i.title)}, ${levelName(level)}. Enter to edit, arrow keys to move."><span class="note-symbol">♪</span><span>${escape(i.title)}</span></button>`).join('')}</div></div>`).join('')}</div><div class="board-footer"><span>${icon('strings')} Higher levels sit higher on the score.</span><span>Drag to rearrange · Your scale, your meaning</span></div></section>`;
+  return `<section class="board-panel score-panel"><div class="board-heading"><div><div class="section-label">YOUR OWN COMPOSITION</div><h2>Find your frequency.</h2></div><div class="board-tools"><button class="button secondary snapshot-button" data-action="snapshot" data-testid="strings-snapshot">${icon('download')} Snapshot</button><button class="text-button" data-action="levels">${icon('settings')} Tune your levels</button></div></div><div class="score-toolbar"><span class="frequency-pill">${icon('spark')} ${escape(state.mood.label)} · Level ${state.mood.level}</span><label class="match-toggle"><input type="checkbox" id="match-only" ${matchingOnly ? 'checked' : ''}> My frequency only</label></div><div class="score-scroll" data-testid="score-board">${levels.map(level => `<div class="score-row ${level === state.mood.level ? 'is-current' : ''}"><div class="score-level-label"><span class="level-number">${String(level).padStart(2, '0')}</span><div><strong>String Frequency</strong><span>Level ${level}</span><small>${escape(state.settings.levelDescriptions[level - 1] || (level === state.mood.level ? 'Your current frequency' : 'Your own meaning'))}</small></div></div><div class="score-lane" data-level="${level}" aria-label="${levelName(level)}"><div class="staff-lines"></div>${items.filter(i => i.level === level).map(i => `<button class="score-card ${i.color ? 'has-custom-color' : ''} ${i.completed ? 'is-complete' : ''}" data-edit="${escape(i.id)}" data-item-id="${escape(i.id)}" data-drag-id="${escape(i.id)}" data-location="score" style="--x:${i.scoreX}%;${itemColorStyle(i.color)}" aria-label="${escape(i.title)}, ${levelName(level)}. Enter to edit, arrow keys to move."><span class="note-symbol">♪</span><span>${escape(i.title)}</span></button>`).join('')}</div></div>`).join('')}</div><div class="board-footer"><span>${icon('strings')} Higher levels sit higher on the score.</span><span>Drag to rearrange · Your scale, your meaning</span></div></section>`;
 }
 function render() {
   cleanupFocus?.(); cleanupFocus = null;
@@ -119,7 +130,7 @@ function itemDialog(id) {
   const state = getState();
   const item = state.items.find(i => i.id === id);
   const kind = item?.kind || (view === 'strings' ? 'matter' : 'business');
-  openDialog(`${dialogHeading(item ? 'A LITTLE ADJUSTMENT' : 'MAKE A LITTLE SPACE', item ? 'Edit your item' : 'What’s on your mind?')}<form id="item-form"><label class="field">Title<input name="title" data-testid="item-title" required maxlength="120" placeholder="Something you want to do…" value="${escape(item?.title || '')}" autofocus></label><div class="form-grid"><label class="field">Kind<select name="kind" data-testid="item-kind"><option value="business" ${kind === 'business' ? 'selected' : ''}>Business</option><option value="matter" ${kind === 'matter' ? 'selected' : ''}>Matter</option></select></label><label class="field" id="level-field">Your frequency<select name="level" data-testid="item-level">${levelOptions(state, item?.level || state.mood.level)}</select></label></div><p class="field-hint" id="matter-hint">Matters appear in both your collection and your music score.</p>${colorControls(item?.color || null)}<label class="field">Notes <span class="optional">optional</span><textarea name="notes" rows="2" maxlength="2000" placeholder="A little context for your future self…">${escape(item?.notes || '')}</textarea></label><label class="check-field"><input type="checkbox" name="placed" ${item?.priority ? 'checked' : ''}> Place on the priority map</label><div class="placement-fields" id="placement-fields"><label class="range-field">Importance <output id="importance-value">${item?.priority?.y ?? 60}</output><input name="importance" type="range" min="0" max="100" value="${item?.priority?.y ?? 60}"></label><label class="range-field">Urgency <output id="urgency-value">${item?.priority?.x ?? 60}</output><input name="urgency" type="range" min="0" max="100" value="${item?.priority?.x ?? 60}"></label></div><label class="range-field" id="score-field">Position on score <output id="score-value">${item?.scoreX ?? 40}</output><input name="scoreX" type="range" min="0" max="100" value="${item?.scoreX ?? 40}"></label>${item ? `<label class="check-field"><input name="completed" type="checkbox" ${item.completed ? 'checked' : ''}> Mark as completed</label>` : ''}<div class="dialog-actions">${item ? '<button type="button" class="button danger subtle" id="delete-item">Delete item</button>' : '<button type="button" class="button secondary" data-close>Cancel</button>'}<button type="submit" class="button primary" data-testid="save-item">${icon('check')} ${item ? 'Save changes' : 'Add item'}</button></div></form>`);
+  openDialog(`${dialogHeading(item ? 'A LITTLE ADJUSTMENT' : 'MAKE A LITTLE SPACE', item ? 'Edit your item' : 'What’s on your mind?')}<form id="item-form">${item?.priority ? `<section class="map-placement-notice"><div><strong>On your priority map</strong><p>Remove the placement and keep this item in your collection.</p></div><button type="button" class="button secondary" id="remove-from-map" data-testid="remove-from-map">Remove from map</button></section>` : ''}<label class="field">Title<input name="title" data-testid="item-title" required maxlength="120" placeholder="Something you want to do…" value="${escape(item?.title || '')}" autofocus></label><div class="form-grid"><label class="field">Kind<select name="kind" data-testid="item-kind"><option value="business" ${kind === 'business' ? 'selected' : ''}>Business</option><option value="matter" ${kind === 'matter' ? 'selected' : ''}>Matter</option></select></label><label class="field" id="level-field">Your frequency<select name="level" data-testid="item-level">${levelOptions(state, item?.level || state.mood.level)}</select></label></div><p class="field-hint" id="matter-hint">Matters appear in both your collection and your music score.</p>${colorControls(item?.color || null)}<label class="field">Notes <span class="optional">optional</span><textarea name="notes" rows="2" maxlength="2000" placeholder="A little context for your future self…">${escape(item?.notes || '')}</textarea></label><label class="check-field"><input type="checkbox" name="placed" ${item?.priority ? 'checked' : ''}> Place on the priority map</label><div class="placement-fields" id="placement-fields"><label class="range-field">Importance <output id="importance-value">${item?.priority?.y ?? 60}</output><input name="importance" type="range" min="0" max="100" value="${item?.priority?.y ?? 60}"></label><label class="range-field">Urgency <output id="urgency-value">${item?.priority?.x ?? 60}</output><input name="urgency" type="range" min="0" max="100" value="${item?.priority?.x ?? 60}"></label></div><label class="range-field" id="score-field">Position on score <output id="score-value">${item?.scoreX ?? 40}</output><input name="scoreX" type="range" min="0" max="100" value="${item?.scoreX ?? 40}"></label>${item ? `<label class="check-field"><input name="completed" type="checkbox" ${item.completed ? 'checked' : ''}> Mark as completed</label>` : ''}<div class="dialog-actions"><button type="button" class="button secondary" data-close>Cancel</button><button type="submit" class="button primary" data-testid="save-item">${icon('check')} ${item ? 'Save changes' : 'Add item'}</button></div></form>${item ? '<div class="item-delete-zone"><p>Deleting removes the item from your collection and both boards.</p><button type="button" class="button danger subtle" id="delete-item">Delete everywhere</button></div>' : ''}`);
   const form = modal.querySelector('form');
   bindColorControls(form);
   const toggleFields = () => {
@@ -143,7 +154,8 @@ function itemDialog(id) {
     update(s => { if (item) Object.assign(s.items.find(i => i.id === id), changes); else s.items.push({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), ...changes }); });
     modal.close(); toast(item ? 'Changes saved. Both boards are up to date.' : changes.kind === 'matter' ? 'Matter added to your collection and score.' : 'A new item, a little more clarity.');
   });
-  modal.querySelector('#delete-item')?.addEventListener('click', () => confirmDialog('Delete this item?', 'It will be removed from both boards. Recorded focus sessions will be kept.', 'Delete item', () => { update(s => { s.items = s.items.filter(i => i.id !== id); }); toast('Item deleted.'); }));
+  modal.querySelector('#remove-from-map')?.addEventListener('click', () => { modal.close(); removeFromMap(id); });
+  modal.querySelector('#delete-item')?.addEventListener('click', () => confirmDialog('Delete this item everywhere?', 'This deletes the item from your collection, priority map, and composition. To keep it in your collection, cancel and use Remove from map. Recorded focus sessions will be kept.', 'Delete everywhere', () => { update(s => { s.items = s.items.filter(i => i.id !== id); }); toast('Item deleted from your collection and both boards.'); }));
 }
 
 function colorControls(color) {
@@ -181,6 +193,56 @@ function confirmDialog(title, description, action, onConfirm) {
   modal.querySelector('#confirm-action').addEventListener('click', () => { try { onConfirm(); modal.close(); } catch (error) { toast(error.message); } });
 }
 
+function removeFromMap(id) {
+  const item = getState().items.find(entry => entry.id === id);
+  if (!item?.priority) return;
+  const previous = { ...item.priority };
+  update(state => { state.items.find(entry => entry.id === id).priority = null; });
+  toast('Removed from map. Still in your collection.', {
+    actionLabel: 'Undo', duration: 12000,
+    onAction: () => {
+      const current = getState().items.find(entry => entry.id === id);
+      if (!current) { toast('This item has since been deleted.'); return; }
+      if (current.priority) { toast('This item already has a new map position.'); return; }
+      update(state => { state.items.find(entry => entry.id === id).priority = previous; });
+      toast('Map placement restored.');
+      app.querySelector(`.map-card[data-item-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    },
+  });
+  app.querySelector(`.library-card[data-item-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+}
+
+function snapshotDialog() {
+  if (!['priority', 'strings'].includes(view)) return;
+  const snapshotView = view;
+  const state = getState();
+  const items = visibleItems(state).filter(item => snapshotView === 'priority' ? item.priority : !matchingOnly || item.level === state.mood.level);
+  const filters = [];
+  if (snapshotView === 'priority' && filter !== 'all') filters.push(`${filter === 'business' ? 'Business' : 'Matter'} only`);
+  if (search) filters.push(`Search: ${search}`);
+  if (snapshotView === 'strings' && matchingOnly) filters.push(`Frequency Level ${state.mood.level} only`);
+  filters.push(showCompleted ? 'Includes completed items' : 'Active items');
+  const filterLabel = filters.join(' · ');
+  const options = { view: snapshotView, state, items, filterLabel, createdAt: new Date() };
+  const label = snapshotView === 'priority' ? 'Priority map' : 'Composition';
+  openDialog(`${dialogHeading('KEEP A LITTLE PERSPECTIVE', 'Save a snapshot.')}<p class="dialog-description">Download an image of your ${snapshotView === 'priority' ? 'big picture' : 'composition'} to keep, print, or share.</p><div class="snapshot-summary"><strong>${label} · ${items.length} item${items.length === 1 ? '' : 's'}</strong><p>${escape(filterLabel)}</p>${snapshotView === 'strings' ? `<p>All ${state.settings.levelCount} frequency levels are included, even below the scroll area.</p>` : '<p>Includes the map, axes, and current item placements.</p>'}</div><p class="snapshot-note">Your current filters apply. Colors and titles are included. Notes stay private. Snapshots are images; use Export backup in Settings to save editable data.</p><div class="snapshot-formats"><button id="snapshot-png" class="button primary snapshot-format">${icon('download')} Download PNG</button><button id="snapshot-svg" class="button secondary snapshot-format">${icon('download')} Download SVG</button></div><p class="snapshot-note">PNG is ready to share. SVG stays sharp at any size.</p><p class="snapshot-progress" role="status" aria-live="polite"></p>`);
+  const progress = modal.querySelector('.snapshot-progress');
+  const buttons = [...modal.querySelectorAll('.snapshot-format')];
+  buttons.forEach(button => button.addEventListener('click', async () => {
+    if (button.disabled) return;
+    buttons.forEach(entry => { entry.disabled = true; });
+    progress.classList.remove('is-error'); progress.textContent = 'Preparing your snapshot…';
+    try {
+      const result = await downloadSnapshot({ ...options, format: button.id === 'snapshot-png' ? 'png' : 'svg' });
+      if (progress.isConnected) progress.textContent = `Saved ${result.filename}`;
+    } catch (error) {
+      if (progress.isConnected) { progress.classList.add('is-error'); progress.textContent = `Could not save the snapshot. ${error.message || 'Please try again.'}`; }
+    } finally {
+      buttons.forEach(entry => { entry.disabled = false; });
+    }
+  }));
+}
+
 function moodDialog() {
   const state = getState();
   openDialog(`${dialogHeading('CHECK IN WITH YOURSELF', 'Every mood has a place.')}<form id="mood-form"><div class="mood-presets">${['Focused', 'Calm', 'Creative', 'Restless', 'Low energy', 'Bright'].map(label => `<button type="button" data-mood="${label}" class="mood-preset ${label === state.mood.label ? 'selected' : ''}"><span>${moodFace(label)}</span>${label}</button>`).join('')}</div><label class="field">Your mood<input name="label" required maxlength="40" value="${escape(state.mood.label)}" placeholder="Use your own words"></label><label class="field">My current frequency<select name="level">${levelOptions(state, state.mood.level)}</select></label><p class="field-hint">Choose any level that fits. The scale means what you want it to mean.</p><div class="dialog-actions"><button type="button" class="button secondary" data-close>Cancel</button><button class="button primary" type="submit">Save my mood</button></div></form>`);
@@ -206,7 +268,7 @@ function levelsDialog() {
 
 function download(name, text, type) { const url = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function settingsDialog() {
-  openDialog(`${dialogHeading('MAKE YOURSELF AT HOME', 'Your workspace.')}<div class="settings-section"><h3>Your frequency scale</h3><p>Define your own levels and what each one means.</p><button class="button secondary" id="open-levels">${icon('strings')} Edit frequency levels</button></div><div class="settings-section"><h3>Keep your work close</h3><p>Data is saved in this browser on this device. Export a backup to move it elsewhere or keep a copy. Hosted and local versions have separate storage.</p><div class="settings-buttons"><button class="button secondary" id="export-data">${icon('download')} Export backup</button><button class="button secondary" id="import-data">${icon('upload')} Import backup</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden></div><div class="settings-section"><h3>A fresh page</h3><p>The first visit includes example items to explore. Start an empty workspace when you’re ready.</p><button class="button secondary" id="clear-data">Start with a blank workspace</button></div><div class="settings-bottom"><span>Cadence · v1.1</span><button class="text-button" data-close>Done ${icon('check')}</button></div>`);
+  openDialog(`${dialogHeading('MAKE YOURSELF AT HOME', 'Your workspace.')}<div class="settings-section"><h3>Your frequency scale</h3><p>Define your own levels and what each one means.</p><button class="button secondary" id="open-levels">${icon('strings')} Edit frequency levels</button></div><div class="settings-section"><h3>Keep your work close</h3><p>Data is saved in this browser on this device. Export a backup to move it elsewhere or keep a copy. Hosted and local versions have separate storage.</p><div class="settings-buttons"><button class="button secondary" id="export-data">${icon('download')} Export backup</button><button class="button secondary" id="import-data">${icon('upload')} Import backup</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden></div><div class="settings-section"><h3>A fresh page</h3><p>The first visit includes example items to explore. Start an empty workspace when you’re ready.</p><button class="button secondary" id="clear-data">Start with a blank workspace</button></div><div class="settings-bottom"><span>Cadence · v1.2</span><button class="text-button" data-close>Done ${icon('check')}</button></div>`);
   modal.querySelector('#open-levels').addEventListener('click', levelsDialog);
   modal.querySelector('#export-data').addEventListener('click', () => { download(`cadence-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData(), 'application/json'); toast('Backup exported.'); });
   modal.querySelector('#import-data').addEventListener('click', () => modal.querySelector('#backup-file').click());
@@ -215,7 +277,7 @@ function settingsDialog() {
 }
 
 function guideDialog() {
-  openDialog(`${dialogHeading('A SMALL GUIDE', 'Find a place for each thought.')}<div class="guide-steps"><p><b>1. Collect.</b> Add Business items for work and responsibilities, or Matters for personal activities. Matters also appear in Mood & strings.</p><p><b>2. Place.</b> Drag a card onto the map. Up means more important; right means more urgent. The original stays in your collection and becomes dim.</p><p><b>3. Adjust.</b> Drag again to move it. Open a card to edit, complete, or remove its placement. Keyboard users can open a card to set exact coordinates or use arrow keys to move a focused board card.</p><p><b>4. Find your rhythm.</b> Set your mood and frequency, then explore matching Matters on the score. Every frequency level has the meaning you give it.</p></div><div class="dialog-actions"><span class="field-hint">Includes example items to help you explore.</span><button class="button primary" data-close>Got it ${icon('check')}</button></div>`);
+  openDialog(`${dialogHeading('A SMALL GUIDE', 'Find a place for each thought.')}<div class="guide-steps"><p><b>1. Collect.</b> Add Business items for work and responsibilities, or Matters for personal activities. Matters also appear in Mood & strings.</p><p><b>2. Place.</b> Drag a card onto the map. Up means more important; right means more urgent. The original stays in your collection and becomes dim.</p><p><b>3. Adjust.</b> Drag again to move it. Use the × on a map card, or drag it back to the collection, to remove only its placement. Undo restores it. Open a card to edit or complete it; Delete everywhere removes the entire item. Keyboard users can open a card to set exact coordinates or use arrow keys to move a focused board card.</p><p><b>4. Keep a snapshot.</b> Use Snapshot above either board to download a PNG or SVG image. The current filters apply; the composition includes every level, including rows below the scroll area.</p><p><b>5. Find your rhythm.</b> Set your mood and frequency, then explore matching Matters on the score. Every frequency level has the meaning you give it.</p></div><div class="dialog-actions"><span class="field-hint">Includes example items to help you explore.</span><button class="button primary" data-close>Got it ${icon('check')}</button></div>`);
 }
 
 app.addEventListener('click', e => {
@@ -224,10 +286,12 @@ app.addEventListener('click', e => {
   if (nav) { location.hash = nav.dataset.view; return; }
   const filterButton = e.target.closest('[data-filter]');
   if (filterButton) { filter = filterButton.dataset.filter; render(); return; }
+  const unplace = e.target.closest('[data-unplace]');
+  if (unplace) { removeFromMap(unplace.dataset.unplace); return; }
   const edit = e.target.closest('[data-edit]');
   if (edit) { itemDialog(edit.dataset.edit); return; }
   const action = e.target.closest('[data-action]')?.dataset.action;
-  ({ add: () => itemDialog(), mood: moodDialog, levels: levelsDialog, settings: settingsDialog, guide: guideDialog })[action]?.();
+  ({ add: () => itemDialog(), mood: moodDialog, levels: levelsDialog, settings: settingsDialog, guide: guideDialog, snapshot: snapshotDialog })[action]?.();
 });
 app.addEventListener('input', e => { if (e.target.id === 'search') { const position = e.target.selectionStart; search = e.target.value; render(); const input = app.querySelector('#search'); input.focus(); if (position !== null) input.setSelectionRange(position, position); } });
 app.addEventListener('change', e => { if (e.target.id === 'match-only') { matchingOnly = e.target.checked; render(); } if (e.target.id === 'show-completed') { showCompleted = e.target.checked; render(); } });
@@ -239,25 +303,26 @@ let drag = null;
 app.addEventListener('pointerdown', e => {
   const card = e.target.closest('[data-drag-id]');
   if (!card || e.button !== 0) return;
-  drag = { id: card.dataset.dragId, card, x: e.clientX, y: e.clientY, pointerId: e.pointerId, ghost: null };
+  drag = { id: card.dataset.dragId, location: card.dataset.location, card, x: e.clientX, y: e.clientY, pointerId: e.pointerId, ghost: null };
 });
 window.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pointerId) return;
   if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
-  if (!drag.ghost) { drag.ghost = document.createElement('div'); drag.ghost.className = 'drag-ghost'; drag.ghost.textContent = getState().items.find(i => i.id === drag.id)?.title || ''; document.body.append(drag.ghost); document.body.classList.add('dragging'); drag.card.classList.add('drag-origin'); }
+  if (!drag.ghost) { drag.ghost = document.createElement('div'); drag.ghost.className = 'drag-ghost'; drag.ghost.textContent = getState().items.find(i => i.id === drag.id)?.title || ''; document.body.append(drag.ghost); document.body.classList.add('dragging'); document.body.classList.toggle('dragging-from-map', view === 'priority' && drag.location === 'map'); drag.card.classList.add('drag-origin'); }
   e.preventDefault(); drag.ghost.style.left = `${e.clientX + 12}px`; drag.ghost.style.top = `${e.clientY + 12}px`;
   document.querySelectorAll('.drop-active').forEach(el => el.classList.remove('drop-active'));
-  document.elementFromPoint(e.clientX, e.clientY)?.closest(view === 'priority' ? '.matrix' : '.score-lane')?.classList.add('drop-active');
+  document.elementFromPoint(e.clientX, e.clientY)?.closest(view === 'priority' ? (drag.location === 'map' ? '.matrix, [data-drop-collection]' : '.matrix') : '.score-lane')?.classList.add('drop-active');
 }, { passive: false });
 function endDrag(e) {
   if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
   const current = drag; drag = null;
   if (!current.ghost) return;
-  current.ghost.remove(); current.card.classList.remove('drag-origin'); document.body.classList.remove('dragging'); document.querySelectorAll('.drop-active').forEach(el => el.classList.remove('drop-active'));
+  current.ghost.remove(); current.card.classList.remove('drag-origin'); document.body.classList.remove('dragging', 'dragging-from-map'); document.querySelectorAll('.drop-active').forEach(el => el.classList.remove('drop-active'));
   ignoreClickUntil = Date.now() + 250;
   if (e.type !== 'pointerup') return;
-  const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(view === 'priority' ? '.matrix' : '.score-lane');
+  const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(view === 'priority' ? (current.location === 'map' ? '.matrix, [data-drop-collection]' : '.matrix') : '.score-lane');
   if (!target) return;
+  if (target.hasAttribute('data-drop-collection')) { removeFromMap(current.id); return; }
   const r = target.getBoundingClientRect();
   const x = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100));
   update(s => { const item = s.items.find(i => i.id === current.id); if (!item) return; if (view === 'priority') item.priority = { x: Math.round(x), y: Math.round(Math.max(0, Math.min(100, 100 - (e.clientY - r.top) / r.height * 100))) }; else if (item.kind === 'matter') { item.level = Number(target.dataset.level); item.scoreX = Math.round(x); } });
@@ -268,6 +333,7 @@ window.addEventListener('pointercancel', endDrag);
 window.addEventListener('blur', () => endDrag({ type: 'blur' }));
 app.addEventListener('keydown', e => {
   const card = e.target.closest('[data-location]');
+  if (card?.dataset.location === 'map' && ['Delete', 'Backspace'].includes(e.key)) { e.preventDefault(); removeFromMap(card.dataset.itemId); return; }
   if (!card || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   e.preventDefault(); const id = card.dataset.itemId, location = card.dataset.location, step = e.shiftKey ? 10 : 2;
   update(s => { const item = s.items.find(i => i.id === id); if (location === 'map' && item.priority) { if (e.key === 'ArrowRight') item.priority.x += step; if (e.key === 'ArrowLeft') item.priority.x -= step; if (e.key === 'ArrowUp') item.priority.y += step; if (e.key === 'ArrowDown') item.priority.y -= step; item.priority.x = Math.max(0, Math.min(100, item.priority.x)); item.priority.y = Math.max(0, Math.min(100, item.priority.y)); } else if (location === 'score') { if (e.key === 'ArrowRight') item.scoreX = Math.min(100, item.scoreX + step); if (e.key === 'ArrowLeft') item.scoreX = Math.max(0, item.scoreX - step); if (e.key === 'ArrowUp') item.level = Math.min(s.settings.levelCount, item.level + 1); if (e.key === 'ArrowDown') item.level = Math.max(1, item.level - 1); } });

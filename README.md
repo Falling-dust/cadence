@@ -22,6 +22,18 @@ Open **http://127.0.0.1:4175**. No `npm install` is needed. The preview server l
 
 Dragging has a form-based alternative for keyboard and touch users. Sample items make the initial layout easier to explore; they can be edited or removed.
 
+## Remove a placement without deleting an item
+
+Use **Remove from map** on a map card or in its editor to clear only its priority-map position. The item stays in your collection, becomes bright again, and keeps its notes, custom color, frequency level, and position in the composition. You can also drag a map card back to the collection. Use the immediate **Undo** action to restore the previous map position.
+
+**Delete everywhere** is a separate action with confirmation. It removes the item from the collection and both boards. Recorded focus sessions remain in your history.
+
+## Save a board snapshot
+
+Use **Snapshot** on the priority map or composition board to download a PNG image or an SVG image. Snapshots include the board's current filters and item colors. A composition snapshot includes all active frequency levels, including rows outside the visible scroll area.
+
+Snapshots are images for saving or sharing a view; they do not restore an editable workspace. Use the JSON backup controls in **Your data & preferences** when you want to preserve or move editable items and session history.
+
 ## Readability and item colors
 
 Task titles and form controls use larger text, with supporting labels kept readable on desktop and mobile. The layout adapts to narrow screens without reducing task titles to tiny type.
@@ -44,6 +56,7 @@ dist/app.js         Navigation, shared item library, priority map, string score
 dist/styles.css     Responsive visual design
 dist/colors.js      Item palette and text-contrast calculations
 dist/colors.css     Custom color cards and color-picker controls
+dist/snapshots.js   Local PNG and SVG board snapshot export
 dist/store.js       Shared state, validation, persistence, imports and exports
 dist/focus.js       Timer, session calendar, and calendar export
 dist/focus.css      Focus module styles
@@ -61,6 +74,6 @@ npm test
 
 The state tests use Node's built-in test runner. Browser smoke tests additionally use Playwright and a local Chromium-compatible browser; `scripts/browser-test.mjs` documents the optional executable/package overrides. No remote service is required for ordinary app use.
 
-With the local server running, use `npm run test:browser` to exercise dragging, shared items, colors, backups, timers, responsive layout, and readable text sizes. Screenshots are saved in the ignored `artifacts/` folder.
+With the local server running, use `npm run test:browser` to exercise dragging, safe map removal and undo, shared items, colors, PNG/SVG snapshots, backups, timers, responsive layout, and readable text sizes. Screenshots and exported snapshot samples are saved in the ignored `artifacts/` folder.
 
 The `.openai/hosting.json` manifest describes the static Site deployment. The files in `dist/` can also be served by any conventional static web host.

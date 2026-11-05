@@ -62,6 +62,52 @@ async function assertCardColor(selector, background, foreground) {
   assert.equal(colors.foreground, foreground, `${selector}: readable text color`);
 }
 
+async function importWorkspace(state, name = 'scenario.json') {
+  await page.locator('.avatar[data-action="settings"]').click();
+  await page.locator('#backup-file').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(state)) });
+  await page.locator('#confirm-action').click();
+}
+
+async function inspectSVG(svg) {
+  return page.evaluate(source => {
+    const document = new DOMParser().parseFromString(source, 'image/svg+xml');
+    return {
+      parseError: document.querySelector('parsererror')?.textContent || null,
+      text: document.documentElement.textContent,
+      width: Number(document.documentElement.getAttribute('width')),
+      height: Number(document.documentElement.getAttribute('height')),
+      levels: [...document.querySelectorAll('[data-level]')].map(node => Number(node.getAttribute('data-level'))),
+      items: [...document.querySelectorAll('[data-item-id]')].map(node => node.getAttribute('data-item-id')),
+      view: document.documentElement.getAttribute('data-view'),
+      hasForeignObject: !!document.querySelector('foreignObject'),
+    };
+  }, svg);
+}
+
+async function inspectPNG(bytes) {
+  assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], 'Download must be a PNG');
+  const width = bytes.readUInt32BE(16), height = bytes.readUInt32BE(20);
+  assert.ok(width >= 1440 && height > 300, 'PNG has useful export dimensions');
+  assert.ok(width * height <= 25_000_000, 'PNG is bounded for browser memory');
+  const colors = await page.evaluate(async base64 => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width; canvas.height = image.height;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const values = new Set();
+    for (let row = 1; row <= 12; row++) for (let column = 1; column <= 12; column++) {
+      const x = Math.floor(canvas.width * column / 13), y = Math.floor(canvas.height * row / 13);
+      values.add([...context.getImageData(x, y, 1, 1).data].join(','));
+    }
+    return values.size;
+  }, bytes.toString('base64'));
+  assert.ok(colors >= 3, 'PNG should contain rendered board content, not a blank canvas');
+  return { width, height };
+}
+
 try {
   await page.goto(base, { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
@@ -324,6 +370,166 @@ try {
     assert.ok(imported.items.every(item => item.color === null));
     await page.reload({ waitUntil: 'networkidle' });
     assert.ok((await readState()).items.every(item => item.color === null));
+  });
+
+  let removalState;
+  await test('Remove from map retains the collection record and Undo restores its coordinates', async () => {
+    await page.setViewportSize({ width: 1440, height: 1050 });
+    await nav('priority');
+    removalState = structuredClone(backup);
+    const target = removalState.items.find(item => item.id === 'demo-walk');
+    target.priority = { x: 28, y: 65 }; target.color = '#364152'; target.notes = 'Keep this personal note';
+    removalState.timer = { itemId: target.id, title: target.title, startedAt: Date.now() - 10000 };
+    removalState.sessions = [{ id: 'remove-keeps-session', itemId: target.id, title: target.title, startedAt: Date.now() - 30000, endedAt: Date.now() - 20000, durationMs: 10000 }];
+    await importWorkspace(removalState);
+    await page.locator('[data-unplace="demo-walk"]').click();
+    const after = await readState();
+    assert.deepEqual(after.items.find(item => item.id === target.id), { ...target, priority: null });
+    assert.equal(after.items.length, removalState.items.length);
+    assert.deepEqual(after.sessions, removalState.sessions);
+    assert.deepEqual(after.timer, removalState.timer);
+    assert.equal(await page.locator('.map-card[data-item-id="demo-walk"]').count(), 0);
+    assert.equal(await page.locator('.library-card.is-placed[data-item-id="demo-walk"]').count(), 0);
+    await assertCardColor('.library-card[data-item-id="demo-walk"]', 'rgb(54, 65, 82)', 'rgb(255, 255, 255)');
+    await page.locator('#toast [data-toast-action]').click();
+    assert.deepEqual((await readState()).items.find(item => item.id === target.id), target);
+    await nav('strings');
+    assert.equal(await page.locator('.score-card[data-item-id="demo-walk"]').count(), 1);
+    await nav('priority');
+  });
+
+  await test('Editor and keyboard removal both keep the underlying item', async () => {
+    const before = (await readState()).items.find(item => item.id === 'demo-walk');
+    await page.locator('.map-card[data-item-id="demo-walk"]').click();
+    await page.getByTestId('remove-from-map').click();
+    assert.equal(await page.locator('#modal').evaluate(node => node.open), false);
+    assert.deepEqual((await readState()).items.find(item => item.id === before.id), { ...before, priority: null });
+    await page.locator('#toast [data-toast-action]').click();
+    await page.locator('.map-card[data-item-id="demo-walk"]').focus();
+    await page.keyboard.press('Delete');
+    assert.equal((await readState()).items.find(item => item.id === before.id).priority, null);
+    await page.locator('#toast [data-toast-action]').click();
+    assert.deepEqual((await readState()).items.find(item => item.id === before.id).priority, before.priority);
+  });
+
+  await test('Dragging back to the collection removes only placement and survives reload', async () => {
+    const before = (await readState()).items.find(item => item.id === 'demo-walk');
+    await dragTo(page.locator('.map-card[data-item-id="demo-walk"]'), page.locator('[data-drop-collection]'), 0.5, 0.08);
+    assert.deepEqual((await readState()).items.find(item => item.id === before.id), { ...before, priority: null });
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.deepEqual((await readState()).items.find(item => item.id === before.id), { ...before, priority: null });
+    assert.equal(await page.locator('.map-card[data-item-id="demo-walk"]').count(), 0);
+    assert.equal(await page.locator('.library-card[data-item-id="demo-walk"]').count(), 1);
+  });
+
+  await test('Delete everywhere requires explicit confirmation and preserves focus history', async () => {
+    const before = await readState();
+    await page.locator('.library-card[data-item-id="demo-walk"]').click();
+    assert.equal(await page.locator('#delete-item').textContent(), 'Delete everywhere');
+    await page.locator('#delete-item').click();
+    assert.match(await page.locator('#modal').textContent(), /collection, priority map, and composition/);
+    await page.locator('#modal [data-close]').first().click();
+    assert.deepEqual(await readState(), before, 'Cancel must preserve the full workspace');
+    await page.locator('.library-card[data-item-id="demo-walk"]').click();
+    await page.locator('#delete-item').click();
+    await page.locator('#confirm-action').click();
+    const after = await readState();
+    assert.equal(after.items.some(item => item.id === 'demo-walk'), false);
+    assert.equal(after.items.length, before.items.length - 1);
+    assert.deepEqual(after.sessions, before.sessions);
+    assert.deepEqual(after.timer, before.timer);
+  });
+
+  let snapshotState;
+  await test('Priority snapshots download real PNG and safe SVG with filters and custom colors', async () => {
+    snapshotState = structuredClone(backup);
+    const template = snapshotState.items.find(item => item.kind === 'matter');
+    snapshotState.items = [
+      { ...template, id: 'snapshot-high', title: 'Plan <A> & "B" 🎵', notes: 'DO NOT EXPORT PRIVATE NOTES', level: 12, scoreX: 30, priority: { x: 75, y: 75 }, color: '#123456', completed: false },
+      { ...template, id: 'snapshot-low', title: 'Rest and read 中文', level: 1, scoreX: 60, priority: { x: 25, y: 25 }, color: '#ffffff', completed: false },
+      { ...template, id: 'snapshot-unplaced', title: 'Collection only', level: 6, priority: null, color: null, completed: false },
+      { ...template, id: 'snapshot-business', title: 'Business outside this filter', kind: 'business', priority: { x: 50, y: 50 }, completed: false },
+    ];
+    snapshotState.settings = { levelCount: 12, levelDescriptions: Array.from({ length: 12 }, (_, i) => `Personal meaning ${i + 1}`) };
+    snapshotState.mood = { label: 'My snapshot mood', level: 12 }; snapshotState.timer = null; snapshotState.sessions = [];
+    await importWorkspace(snapshotState);
+    await page.locator('[data-filter="matter"]').click();
+    const before = await readState();
+    await page.getByTestId('priority-snapshot').click();
+    let event = page.waitForEvent('download');
+    await page.locator('#snapshot-svg').click();
+    let download = await event;
+    assert.match(download.suggestedFilename(), /^cadence-priority-map-.*\.svg$/);
+    const svg = await readFile(await download.path(), 'utf8');
+    const data = await inspectSVG(svg);
+    assert.equal(data.parseError, null); assert.equal(data.hasForeignObject, false);
+    assert.equal(data.view, 'priority');
+    assert.deepEqual(data.items.sort(), ['snapshot-high', 'snapshot-low']);
+    assert.match(data.text, /Plan <A> & "B" 🎵/);
+    assert.doesNotMatch(svg, /DO NOT EXPORT PRIVATE NOTES/);
+    assert.match(svg, /fill="#123456"/);
+    await download.saveAs(path.join(output, 'priority-snapshot.svg'));
+    event = page.waitForEvent('download');
+    await page.locator('#snapshot-png').click();
+    download = await event;
+    assert.match(download.suggestedFilename(), /^cadence-priority-map-.*\.png$/);
+    await inspectPNG(await readFile(await download.path()));
+    await download.saveAs(path.join(output, 'priority-snapshot.png'));
+    assert.deepEqual(await readState(), before, 'Image export must not mutate saved data');
+    await page.locator('#modal [data-close]').first().click();
+  });
+
+  await test('Composition exports every level beyond the scroll area and supports mood filtering', async () => {
+    await nav('strings');
+    await page.locator('.score-scroll').evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await page.getByTestId('strings-snapshot').click();
+    let event = page.waitForEvent('download');
+    await page.locator('#snapshot-svg').click();
+    let download = await event;
+    const svg = await readFile(await download.path(), 'utf8');
+    const data = await inspectSVG(svg);
+    assert.equal(data.parseError, null); assert.equal(data.view, 'strings');
+    assert.deepEqual(data.levels, Array.from({ length: 12 }, (_, i) => 12 - i));
+    assert.deepEqual(data.items.sort(), ['snapshot-high', 'snapshot-low', 'snapshot-unplaced']);
+    assert.match(data.text, /Personal meaning 12/); assert.match(data.text, /Personal meaning 1/);
+    await download.saveAs(path.join(output, 'composition-snapshot.svg'));
+    event = page.waitForEvent('download');
+    await page.locator('#snapshot-png').click();
+    download = await event;
+    const size = await inspectPNG(await readFile(await download.path()));
+    assert.ok(size.height > 2000, 'All twelve levels appear in the PNG');
+    await download.saveAs(path.join(output, 'composition-snapshot.png'));
+    await page.locator('#modal [data-close]').first().click();
+    await page.locator('#match-only').check();
+    await page.getByTestId('strings-snapshot').click();
+    event = page.waitForEvent('download');
+    await page.locator('#snapshot-svg').click();
+    download = await event;
+    const filtered = await inspectSVG(await readFile(await download.path(), 'utf8'));
+    assert.deepEqual(filtered.items, ['snapshot-high']);
+    assert.equal(filtered.levels.length, 12);
+    await page.locator('#modal [data-close]').first().click();
+    await page.locator('#match-only').uncheck();
+  });
+
+  await test('Map removal and snapshot controls remain usable on mobile', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await nav('priority');
+    await page.locator('[data-unplace="snapshot-low"]').click();
+    assert.equal((await readState()).items.find(item => item.id === 'snapshot-low').priority, null);
+    await page.locator('#toast [data-toast-action]').click();
+    assert.deepEqual((await readState()).items.find(item => item.id === 'snapshot-low').priority, { x: 25, y: 25 });
+    await page.getByTestId('priority-snapshot').click();
+    const dialog = await page.locator('#modal').boundingBox();
+    assert.ok(dialog.x >= 0 && dialog.x + dialog.width <= 390);
+    const event = page.waitForEvent('download');
+    await page.locator('#snapshot-png').click();
+    const download = await event;
+    await inspectPNG(await readFile(await download.path()));
+    await page.locator('#modal [data-close]').first().click();
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(width <= 391, 'New controls must not cause mobile horizontal overflow');
+    await page.screenshot({ path: path.join(output, 'map-removal-mobile.png'), fullPage: true });
   });
 
   assert.deepEqual(errors, [], 'Browser should not emit uncaught JavaScript errors');
