@@ -1,4 +1,4 @@
-import { itemColors } from './colors.js';
+import { appearancePalette } from './colors.js';
 import { t, getLocale, moodLabel } from './i18n.js';
 
 const WIDTH = 1440;
@@ -72,17 +72,7 @@ function line(x1, y1, x2, y2, stroke = BORDER, attributes = '') {
 }
 
 function colors(item, level = null) {
-  if (item.color) return itemColors(item.color);
-  if (level !== null) {
-    return [
-      { background: '#f7f9f0', border: '#d9e0ca', foreground: '#58713e' },
-      { background: '#fdf6eb', border: '#eaddc8', foreground: '#8b6c3e' },
-      { background: '#f3f1f8', border: '#e1ddeb', foreground: '#77658f' },
-    ][level % 3];
-  }
-  return item.kind === 'business'
-    ? { background: '#fffaf1', border: '#e8d7c1', foreground: '#445b38' }
-    : { background: '#f5f9ec', border: '#d6dfc6', foreground: '#445b38' };
+  return appearancePalette(item, level === null ? 'map' : 'score', level ?? 0);
 }
 
 function dateParts(date) {
@@ -112,11 +102,21 @@ function header(view, state, filterLabel, date) {
   };
 }
 
-function itemCard(item, x, y, width, height, titleLines, palette, extra = '') {
-  return `<g data-item-id="${xml(item.id)}" ${extra}><title>${xml(item.title)}</title>`
-    + rect(x, y, width, height, palette.background, palette.border, 12)
-    + text(`${item.kind === 'business' ? t('BUSINESS', '事务') : t('MATTER', '生活')}${item.completed ? t(' · COMPLETE', ' · 已完成') : ''}`, x + 16, y + 27, 14, palette.foreground, 'letter-spacing="0.4"')
-    + lines(titleLines, x + 16, y + 57, 17, palette.foreground, 25, `font-weight="500"${item.completed ? ' text-decoration="line-through"' : ''}`)
+function cardTypography(item, width, scale = 1) {
+  const padding = 16 * scale, labelSize = Math.max(14, 14 * scale), titleSize = Math.max(14, 17 * scale);
+  const label = `${item.kind === 'business' ? t('BUSINESS', '事务') : t('MATTER', '生活')}${item.completed ? t(' · COMPLETE', ' · 已完成') : ''}`;
+  const labelLines = wrap(label, width - padding * 2, labelSize);
+  const labelLineHeight = Math.max(18, 20 * scale);
+  const titleY = Math.max(57 * scale, 27 * scale + labelSize + 12 * scale) + (labelLines.length - 1) * labelLineHeight;
+  return { padding, labelSize, titleSize, labelLines, labelLineHeight, titleY };
+}
+
+function itemCard(item, x, y, width, height, titleLines, palette, extra = '', scale = 1) {
+  const { padding, labelSize, titleSize, labelLines, labelLineHeight, titleY } = cardTypography(item, width, scale);
+  return `<g data-item-id="${xml(item.id)}" data-opacity="${palette.fillOpacity}" data-map-scale="${scale}" ${extra}><title>${xml(item.title)}</title>`
+    + rect(x, y, width, height, palette.background, palette.border, 12 * scale, `fill-opacity="${palette.fillOpacity}"`)
+    + lines(labelLines, x + padding, y + 27 * scale, labelSize, palette.foreground, labelLineHeight, 'letter-spacing="0.4"')
+    + lines(titleLines, x + padding, y + titleY, titleSize, palette.foreground, Math.max(22, 25 * scale), `font-weight="500"${item.completed ? ' text-decoration="line-through"' : ''}`)
     + '</g>';
 }
 
@@ -143,16 +143,18 @@ function priorityMarkup(items, top) {
     markup += text(title, x + 24, y + 43, 23, col ? '#967247' : '#637a52', 'font-family="Georgia,serif"');
     markup += text(subtitle, x + 24, y + 70, 14, MUTED);
   }
-  const cardWidth = 240;
   for (const item of items) {
-    const titleLines = wrap(item.title, cardWidth - 32, 17);
-    const cardHeight = Math.max(104, 76 + (titleLines.length - 1) * 25);
+    const scale = clamp(Number.isFinite(item.mapScale) ? item.mapScale : 1, 0.75, 1.5);
+    const cardWidth = 240 * scale;
+    const { titleSize, titleY } = cardTypography(item, cardWidth, scale);
+    const titleLines = wrap(item.title, cardWidth - 32 * scale, titleSize);
+    const cardHeight = Math.max(104 * scale, titleY + (titleLines.length - 1) * Math.max(22, 25 * scale) + 16 * scale + titleSize * 0.3);
     const urgency = coordinate(item.priority.x), importance = coordinate(item.priority.y);
     const anchorX = plot.x + plot.width * urgency / 100;
     const anchorY = plot.y + plot.height * (1 - importance / 100);
     const x = clamp(anchorX - cardWidth / 2, plot.x + 7, plot.x + plot.width - cardWidth - 7);
     const y = clamp(anchorY - cardHeight / 2, plot.y + 7, plot.y + plot.height - cardHeight - 7);
-    markup += itemCard(item, x, y, cardWidth, cardHeight, titleLines, colors(item), `data-urgency="${urgency}" data-importance="${importance}" data-anchor-x="${round(anchorX)}" data-anchor-y="${round(anchorY)}"`);
+    markup += itemCard(item, x, y, cardWidth, cardHeight, titleLines, colors(item), `data-urgency="${urgency}" data-importance="${importance}" data-anchor-x="${round(anchorX)}" data-anchor-y="${round(anchorY)}"`, scale);
   }
   if (!items.length) {
     markup += text(t('A little space for what comes next.', '为接下来的事留一点空间。'), plot.x + halfWidth, plot.y + halfHeight - 15, 24, MUTED, 'text-anchor="middle"');

@@ -1,0 +1,45 @@
+/* A transparent background keeps card labels and controls fully visible. */
+.library-card.appearance-card,
+.map-entry .map-card.appearance-card,
+.score-row .score-card.appearance-card,
+.appearance-preview .preview-card.appearance-card {
+  background: var(--item-bg); border-color: var(--item-border); color: var(--item-fg);
+}
+.appearance-card .library-card-text strong,
+.appearance-card .library-card-text small,
+.map-entry .appearance-card strong,
+.map-entry .appearance-card .map-card-kind,
+.score-row .appearance-card .note-symbol,
+.appearance-card .item-type-icon,
+.appearance-card .card-grip { color: var(--item-fg); }
+.appearance-card .item-type-icon { background: transparent; }
+.map-entry .map-remove { color: var(--item-fg); }
+.map-entry { --map-base-width: 184px; width: min(calc(var(--map-base-width) * var(--card-scale,1)), calc(100% - 16px)); left: clamp(var(--half-width,97px),var(--x),calc(100% - var(--half-width,97px))); top: clamp(var(--half-height,70px),var(--y),calc(100% - var(--half-height,70px))); }
+.map-entry .map-card { padding: calc(13px * var(--card-scale,1)); min-height: calc(100px * var(--card-scale,1)); max-height: none; }
+.map-entry .map-card strong { font-size: max(14px, calc(15px * var(--card-scale,1))); line-height: 1.5; }
+.map-entry .map-card-kind { font-size: max(12px, calc(12px * var(--card-scale,1))); padding-right: 24px; letter-spacing: .3px; }
+.saved-color-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.saved-color { display: inline-flex; align-items: stretch; max-width: 100%; border: 1px solid #d5ddcd; border-radius: 8px; background: #f8faf4; }
+.saved-color-choice { display: inline-flex; align-items: center; gap: 7px; min-width: 0; padding: 8px 10px; border-radius: 7px; font-size: 13px; min-height: 40px; overflow-wrap: anywhere; text-align: left; }
+.saved-color-choice[aria-pressed=true] { box-shadow: inset 0 0 0 2px #6f8d61; }
+.saved-color-dot { display: inline-block; width: 20px; height: 20px; flex-shrink: 0; border: 1px solid #afbaa3; border-radius: 50%; background: var(--swatch); }
+.saved-color-remove { display: inline-flex; align-items: center; justify-content: center; width: 32px; flex-shrink: 0; border-left: 1px solid #d5ddcd; border-radius: 0 7px 7px 0; color: #78816e; }
+.saved-color-remove:hover { background: #f5e9df; color: #9c4935; }
+.saved-color-remove .icon { width: 15px; height: 15px; }
+.save-color-fields { display: flex; align-items: flex-end; gap: 10px; margin: 12px 0; }
+.save-color-fields .field { flex: 1; min-width: 0; margin: 0; }
+.save-color-fields .button { flex-shrink: 0; min-height: 44px; }
+.saved-color-label { font-size: 14px; font-weight: 600; color: #526b43; }
+.appearance-controls { border-top: 1px solid #dbe2d2; margin-top: 20px; padding-top: 18px; }
+.appearance-controls .range-field { display: block; margin: 0 0 16px; }
+.appearance-controls output { float: right; font-variant-numeric: tabular-nums; }
+.appearance-controls input[type=range] { display: block; min-height: 30px; margin-top: 5px; }
+.appearance-preview { padding: 18px 12px; overflow: auto; border: 1px solid #e0e5d8; border-radius: 9px; background-color: #fffefa; background-image: linear-gradient(45deg,#e8ecdf 25%,transparent 25%),linear-gradient(-45deg,#e8ecdf 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e8ecdf 75%),linear-gradient(-45deg,transparent 75%,#e8ecdf 75%); background-size: 20px 20px; background-position: 0 0,0 10px,10px -10px,-10px 0; }
+.appearance-preview .preview-card { margin: auto; width: min(calc(260px * var(--card-scale,1)),100%); padding: calc(12px * var(--card-scale,1)); min-height: calc(72px * var(--card-scale,1)); flex-wrap: wrap; overflow-wrap: anywhere; }
+.appearance-preview .preview-card > span { font-size: 13px; }
+.color-control .field-hint { line-height: 1.65; }
+html:lang(zh-CN) .dragging-from-map .library-panel[data-drop-collection]::after { content: '拖到这里以移除地图位置，事项仍保留在收藏中。'; }
+@media(max-width:1200px) { .map-entry { --map-base-width: 170px; } }
+@media(max-width:1000px) { .map-entry { --map-base-width: 184px; } }
+@media(max-width:600px) { .map-entry { --map-base-width: 140px; } .map-entry .map-card { padding: calc(10px * var(--card-scale,1)); } .save-color-fields { flex-wrap: wrap; } .save-color-fields .field { flex-basis: 100%; } .appearance-preview { padding: 14px 8px; } }
+@media(max-width:380px) { .map-entry { --map-base-width: 128px; } .map-entry .map-card-kind { padding-right: 18px; } }

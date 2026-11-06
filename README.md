@@ -36,7 +36,7 @@ Use **Remove from map** on a map card or in its editor to clear only its priorit
 
 ## Save a board snapshot
 
-Use **Snapshot** on the priority map or composition board to download a PNG image or an SVG image. Snapshots include the board's current filters and item colors. A composition snapshot includes all active frequency levels, including rows outside the visible scroll area.
+Use **Snapshot** on the priority map or composition board to download a PNG image or an SVG image. Snapshots include the board's current filters, item colors, background opacity, and map card sizes. A composition snapshot includes all active frequency levels, including rows outside the visible scroll area.
 
 Snapshots are images for saving or sharing a view; they do not restore an editable workspace. Use the JSON backup controls in **Your data & preferences** when you want to preserve or move editable items and session history.
 
@@ -46,13 +46,17 @@ Task titles and form controls use larger text, with supporting labels kept reada
 
 Open an item to choose a preset color, use the native color picker, or enter a six-digit hex color such as `#325e4b`. The chosen color follows the item across the priority map and musical score. Text switches between black and white to remain readable. On the priority map, the library copy remains dimmed after placement. Choose **Automatic** to restore the default colors for that item type.
 
+Each item's **Background opacity** can be set from 0% to 100%. This changes the card background while keeping its text readable. **Map card size** adjusts that item's size from 75% to 150% on the priority map; the collection and composition keep their usual card sizes. The editor preview updates as you adjust the controls, and item changes take effect when you save.
+
+Save a custom color with a name in **My saved colors** to reuse it on other items. You can keep up to 32 saved colors. Saving or removing a palette color takes effect immediately, even if you later cancel editing the item. Removing a saved color does not change cards that already use it. Colors, opacity, map sizes, and the saved palette are included in JSON backups.
+
 ## Data and backups
 
 Data is saved in this browser's local storage under `cadence.v1`. It is specific to the browser profile and site address. Hosting the application does **not** make your task data synchronize between devices. Clearing site data, changing browsers, or moving between the local and hosted URLs will produce a separate workspace.
 
 Use **Export** to download a JSON backup. **Import** validates the backup and replaces the current workspace after confirmation; export first if you want to keep both. Invalid input leaves your current data unchanged. Keep backups somewhere you trust because they contain your item text and session history. Storage failures are reported in the app.
 
-Existing saved workspaces and version-one backups remain compatible. Items created before custom colors were introduced use Automatic colors until you choose one. Backups include any custom item colors.
+Existing saved workspaces and version-one backups remain compatible. Items created before custom colors were introduced use Automatic colors until you choose one. Older items default to 100% opacity and 100% map size; older backups start with an empty saved palette.
 
 ## Source layout
 
@@ -64,6 +68,8 @@ dist/styles.css     Responsive visual design
 dist/language.css   Language switch and Chinese typography
 dist/colors.js      Item palette and text-contrast calculations
 dist/colors.css     Custom color cards and color-picker controls
+dist/appearance.css Opacity, map sizing, and saved palette controls
+dist/layout.js      Keep resized cards inside map bounds
 dist/snapshots.js   Local PNG and SVG board snapshot export
 dist/store.js       Shared state, validation, persistence, imports and exports
 dist/focus.js       Timer, session calendar, and calendar export
@@ -85,5 +91,7 @@ The state tests use Node's built-in test runner. Browser smoke tests additionall
 With the local server running, use `npm run test:browser` to exercise dragging, safe map removal and undo, shared items, colors, PNG/SVG snapshots, backups, timers, responsive layout, and readable text sizes. Screenshots and exported snapshot samples are saved in the ignored `artifacts/` folder.
 
 Run `npm run test:language` against the same local server to verify both languages, saved preferences, unchanged personal data, Chinese forms and exports, timer continuity, and the mobile language switch.
+
+Run `npm run test:appearance` to verify live appearance previews, saved color reuse, opacity and map sizing, legacy backups, snapshot exports, and readable controls on narrow screens.
 
 The `.openai/hosting.json` manifest describes the static Site deployment. The files in `dist/` can also be served by any conventional static web host.

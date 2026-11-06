@@ -81,7 +81,7 @@ try {
     { ...template, id: 'language-low', title: 'Low-level reading 阅读', notes: '', color: '#ffffff', level: 1, scoreX: 60, priority: { x: 25, y: 25 } },
     { ...template, id: 'language-business', title: 'Matter', kind: 'business', notes: 'A UI-looking title must stay verbatim.', color: '#325e4b', level: 2, priority: { x: 60, y: 30 } },
   ];
-  seed.settings = { levelCount: 7, levelDescriptions: ['My own scale', '', '', '', '', '', 'Focused · 自定义含义'] };
+  seed.settings = { levelCount: 7, levelDescriptions: ['My own scale', '', '', '', '', '', 'Focused · 自定义含义'], savedColors: [] };
   seed.mood = { label: 'Bright thoughts 自由', level: 7 };
   seed.timer = null; seed.sessions = [];
   await page.evaluate(value => localStorage.setItem('cadence.v1', JSON.stringify(value)), seed);

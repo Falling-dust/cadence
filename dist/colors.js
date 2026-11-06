@@ -37,3 +37,42 @@ export function itemColorStyle(color) {
   const { background, foreground, border } = itemColors(color);
   return `--item-bg:${background};--item-fg:${foreground};--item-border:${border};`;
 }
+
+const clamp = (value, min, max, fallback) => Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
+export function blendColor(foreground, background, opacity) {
+  const front = channels(foreground), back = channels(background);
+  const alpha = clamp(opacity, 0, 1, 1);
+  return '#' + front.map((value, index) => Math.round(value * alpha + back[index] * (1 - alpha)).toString(16).padStart(2, '0')).join('');
+}
+
+/** Shared by live cards and exported images. Opacity affects the fill, never the text. */
+export function appearancePalette(item, context = 'map', levelIndex = 0, placed = false) {
+  let palette;
+  if (placed) palette = { background: '#eeefe9', border: '#e6e8df', foreground: '#747d6d' };
+  else if (item.color) palette = itemColors(item.color);
+  else if (context === 'score') palette = [
+    { background: '#f7f9f0', border: '#d9e0ca', foreground: '#58713e' },
+    { background: '#fdf6eb', border: '#eaddc8', foreground: '#8b6c3e' },
+    { background: '#f3f1f8', border: '#e1ddeb', foreground: '#77658f' },
+  ][((levelIndex % 3) + 3) % 3];
+  else if (context === 'library') palette = item.kind === 'business'
+    ? { background: '#fff7ed', border: '#f0e7d9', foreground: '#5e6555' }
+    : { background: '#f4f6ec', border: '#e5e9dd', foreground: '#455c3a' };
+  else palette = item.kind === 'business'
+    ? { background: '#fffaf1', border: '#e8d7c1', foreground: '#445b38' }
+    : { background: '#f5f9ec', border: '#d6dfc6', foreground: '#445b38' };
+  const fillOpacity = clamp(item.opacity, 0, 1, 1);
+  // Match the light paper behind the card; dark transparent fills need dark text
+  // once the light board shows through. Keep the collection's placed state dim.
+  const foreground = item.color && !placed
+    ? itemColors(blendColor(palette.background, '#fffefa', fillOpacity)).foreground
+    : palette.foreground;
+  return { ...palette, foreground, fillOpacity };
+}
+
+export function itemAppearanceStyle(item, context = 'map', levelIndex = 0, placed = false) {
+  const { background, foreground, border, fillOpacity } = appearancePalette(item, context, levelIndex, placed);
+  const fill = fillOpacity === 1 ? background : `rgba(${channels(background).join(',')},${fillOpacity})`;
+  const scale = clamp(item.mapScale, 0.75, 1.5, 1);
+  return `--item-bg:${fill};--item-fg:${foreground};--item-border:${border};--card-scale:${scale};`;
+}

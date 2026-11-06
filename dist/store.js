@@ -47,6 +47,21 @@ export function validateState(input) {
     fail('Frequency descriptions must include every active level, with no more than 12 entries.');
   }
   const levelDescriptions = settings.levelDescriptions.map((value, i) => string(value, `Level ${i + 1} description`, 160, true));
+  // Missing appearance fields belong to older version-1 backups, not corrupt data.
+  const paletteInput = settings.savedColors === undefined ? [] : settings.savedColors;
+  if (!Array.isArray(paletteInput) || paletteInput.length > 32) fail('Saved colors must be a list of at most 32 colors.');
+  const paletteIds = new Set(), paletteHexes = new Set();
+  const savedColors = paletteInput.map((value, index) => {
+    const entry = object(value, `Saved color ${index + 1}`);
+    const id = identifier(entry.id, 'Saved color ID');
+    const name = string(entry.name, 'Saved color name', 40).trim();
+    const color = itemColor(entry.color);
+    if (color === null) fail('Saved colors require a six-digit hexadecimal color.');
+    if (paletteIds.has(id)) fail(`Duplicate saved color ID: ${id}.`);
+    if (paletteHexes.has(color)) fail(`Duplicate saved color: ${color}.`);
+    paletteIds.add(id); paletteHexes.add(color);
+    return { id, name, color };
+  });
   const moodInput = object(input.mood, 'Mood');
   const mood = { label: string(moodInput.label, 'Mood label', 60), level: number(moodInput.level, 'Current frequency', 1, levelCount, true) };
   if (!Array.isArray(input.items) || input.items.length > 10_000) fail('Items must be a list of at most 10,000 items.');
@@ -68,6 +83,8 @@ export function validateState(input) {
     }
     return {
       id, title: string(item.title, 'Item title', 180), kind: item.kind, color: itemColor(item.color),
+      opacity: item.opacity === undefined ? 1 : number(item.opacity, 'Card opacity', 0, 1),
+      mapScale: item.mapScale === undefined ? 1 : number(item.mapScale, 'Map card size', 0.75, 1.5),
       notes: string(item.notes, 'Item notes', 4000, true),
       level: number(item.level, 'Item frequency', 1, levelCount, true),
       priority, scoreX: number(item.scoreX, 'Score position', 0, 100),
@@ -92,12 +109,12 @@ export function validateState(input) {
     const durationMs = number(session.durationMs, 'Session duration', 0, endedAt - startedAt, true);
     return { id, itemId: reference(session.itemId, 'Session item ID'), title: string(session.title, 'Session title', 180), startedAt, endedAt, durationMs };
   });
-  return { version: 1, items, mood, settings: { levelCount, levelDescriptions }, timer, sessions };
+  return { version: 1, items, mood, settings: { levelCount, levelDescriptions, savedColors }, timer, sessions };
 }
 
 export function createInitialState({ demo = true } = {}) {
   const createdAt = new Date().toISOString();
-  const make = (id, title, kind, level, priority, scoreX = 50) => ({ id, title, kind, color: null, level, priority, scoreX, notes: '', completed: false, createdAt });
+  const make = (id, title, kind, level, priority, scoreX = 50) => ({ id, title, kind, color: null, opacity: 1, mapScale: 1, level, priority, scoreX, notes: '', completed: false, createdAt });
   return {
     version: 1,
     items: demo ? [
@@ -110,7 +127,7 @@ export function createInitialState({ demo = true } = {}) {
       make('demo-sketch', 'Sketch an idea', 'matter', 4, null, 40),
     ] : [],
     mood: { label: 'Focused', level: 3 },
-    settings: { levelCount: 5, levelDescriptions: ['', '', '', '', ''] },
+    settings: { levelCount: 5, levelDescriptions: ['', '', '', '', ''], savedColors: [] },
     timer: null,
     sessions: [],
   };

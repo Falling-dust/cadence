@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ITEM_PALETTE, itemColors, contrastRatio, itemColorStyle } from '../dist/colors.js';
+import { ITEM_PALETTE, itemColors, contrastRatio, itemColorStyle, appearancePalette, itemAppearanceStyle, blendColor } from '../dist/colors.js';
 
 test('chosen text clears WCAG AA normal-text contrast across a representative RGB cube', () => {
   for (let red = 0; red <= 255; red += 17) {
@@ -24,4 +24,22 @@ test('palettes and custom colors preserve exact backgrounds with valid generated
   assert.equal(itemColors('#000000').foreground, '#ffffff');
   assert.equal(itemColors('#ffffff').foreground, '#000000');
   assert.throws(() => itemColorStyle('red; background:url(example)'));
+});
+
+test('translucent card text adapts to the visible fill without fading or losing chosen color', () => {
+  for (const color of ['#000000', '#ffffff', '#325e4b', '#ff0000', '#1424bd']) {
+    for (const opacity of [0, 0.25, 0.5, 0.75, 1]) {
+      const palette = appearancePalette({ color, opacity });
+      assert.equal(palette.background, color, 'Saved hue is independent of transparency');
+      assert.equal(palette.fillOpacity, opacity);
+      assert.ok(contrastRatio(blendColor(color, '#fffefa', opacity), palette.foreground) >= 4.5);
+      const css = itemAppearanceStyle({ color, opacity, mapScale: 1.5 });
+      assert.match(css, /--card-scale:1\.5;/);
+      assert.ok(!/(?:^|;)opacity:/.test(css), 'The whole card must not fade');
+    }
+  }
+  assert.equal(appearancePalette({ color: '#000000', opacity: 0 }).foreground, '#000000');
+  assert.equal(appearancePalette({ color: '#000000', opacity: 1 }).foreground, '#ffffff');
+  assert.equal(appearancePalette({ color: null, kind: 'matter' }).fillOpacity, 1);
+  assert.equal(appearancePalette({ color: '#000000', opacity: 0.4 }, 'library', 0, true).background, '#eeefe9', 'Placed collection copies remain dim');
 });
