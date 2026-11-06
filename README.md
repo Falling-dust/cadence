@@ -22,6 +22,12 @@ Open **http://127.0.0.1:4175**. No `npm install` is needed. The preview server l
 
 Dragging has a form-based alternative for keyboard and touch users. Sample items make the initial layout easier to explore; they can be edited or removed.
 
+## English and Chinese
+
+Use **English / 简体中文** at the top of any module to switch the interface language. A new browser workspace starts in English. Your choice is remembered on this browser under `cadence.language`, separately from your workspace data, and takes effect immediately without a page reload.
+
+Navigation, forms, help, calendar dates, messages, and snapshot labels follow the selected language. Your item titles, notes, custom mood text, frequency descriptions, and recorded session titles remain exactly as you entered them. Changing language preserves the current module, filters, draft focus description, and any running timer. JSON backups preserve editable workspace data; importing a backup does not override this browser's language choice.
+
 ## Remove a placement without deleting an item
 
 Use **Remove from map** on a map card or in its editor to clear only its priority-map position. The item stays in your collection, becomes bright again, and keeps its notes, custom color, frequency level, and position in the composition. You can also drag a map card back to the collection. Use the immediate **Undo** action to restore the previous map position.
@@ -53,7 +59,9 @@ Existing saved workspaces and version-one backups remain compatible. Items creat
 ```text
 dist/index.html     App shell and metadata
 dist/app.js         Navigation, shared item library, priority map, string score
+dist/i18n.js        Language preference, translations, and locale helpers
 dist/styles.css     Responsive visual design
+dist/language.css   Language switch and Chinese typography
 dist/colors.js      Item palette and text-contrast calculations
 dist/colors.css     Custom color cards and color-picker controls
 dist/snapshots.js   Local PNG and SVG board snapshot export
@@ -75,5 +83,7 @@ npm test
 The state tests use Node's built-in test runner. Browser smoke tests additionally use Playwright and a local Chromium-compatible browser; `scripts/browser-test.mjs` documents the optional executable/package overrides. No remote service is required for ordinary app use.
 
 With the local server running, use `npm run test:browser` to exercise dragging, safe map removal and undo, shared items, colors, PNG/SVG snapshots, backups, timers, responsive layout, and readable text sizes. Screenshots and exported snapshot samples are saved in the ignored `artifacts/` folder.
+
+Run `npm run test:language` against the same local server to verify both languages, saved preferences, unchanged personal data, Chinese forms and exports, timer continuity, and the mobile language switch.
 
 The `.openai/hosting.json` manifest describes the static Site deployment. The files in `dist/` can also be served by any conventional static web host.

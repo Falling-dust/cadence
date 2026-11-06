@@ -1,0 +1,35 @@
+/* Keep both native language names visible, including on narrow screens. */
+.topbar { gap: 18px; }
+.topbar-end { gap: 12px; }
+.language-switch { display: inline-flex; align-items: center; flex-shrink: 0; gap: 3px; padding: 4px; border: 1px solid #dce1d7; border-radius: 10px; background: #efefe9; }
+.language-option { min-height: 36px; padding: 7px 10px; border-radius: 7px; font-size: 13px; font-weight: 600; white-space: nowrap; color: #64715e; }
+.language-option[aria-pressed="true"] { background: #fffefa; color: #365d48; box-shadow: 0 1px 4px #283e3410; }
+.language-option:hover { color: #283e34; background: #f8faf3; }
+:lang(zh-CN) { --sans: 'DM Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; }
+html:lang(zh-CN) h1, html:lang(zh-CN) h2, html:lang(zh-CN) .quadrant > span:not(.quadrant-number) { font-family: var(--sans); line-height: 1.5; letter-spacing: 0; }
+html:lang(zh-CN) .section-label, html:lang(zh-CN) .eyebrow { letter-spacing: 1px; }
+html:lang(zh-CN) .axis-y { transform: translateY(-50%); flex-direction: row-reverse; }
+html:lang(zh-CN) .axis-y .icon { transform: rotate(-90deg); }
+html:lang(zh-CN) .dialog-description, html:lang(zh-CN) .guide-steps p, html:lang(zh-CN) .field-hint { line-height: 1.8; }
+@media(max-width:1400px) { .topbar .local-status { display: none; } }
+@media(min-width:801px) and (max-width:1050px) {
+  .topbar { flex-wrap: wrap; height: auto; padding-top: 16px; padding-bottom: 12px; justify-content: space-between; }
+  .topbar-end { order: 1; }
+  .main-nav { order: 2; width: 100%; margin: 0; justify-content: center; }
+  .nav-item { flex: 1; justify-content: center; }
+}
+@media(max-width:600px) {
+  .topbar { gap: 12px; }
+  .topbar-end { gap: 7px; }
+  .language-switch { padding: 3px; gap: 2px; }
+  .language-option { padding: 7px 8px; min-height: 38px; }
+  .topbar .brand { gap: 8px; font-size: 24px; }
+  .topbar .brand-symbol { width: 28px; height: 32px; gap: 3px; }
+  .topbar .avatar { width: 32px; height: 32px; flex-shrink: 0; }
+}
+@media(max-width:380px) {
+  .topbar { column-gap: 8px; }
+  .topbar .brand { font-size: 22px; gap: 6px; }
+  .language-option { font-size: 12px; padding: 7px 6px; }
+  .topbar-end { gap: 5px; }
+}

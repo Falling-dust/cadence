@@ -1,4 +1,5 @@
 import { itemColors } from './colors.js';
+import { t, getLocale, moodLabel } from './i18n.js';
 
 const WIDTH = 1440;
 const INK = '#283e34';
@@ -90,16 +91,16 @@ function dateParts(date) {
 }
 
 function header(view, state, filterLabel, date) {
-  const label = view === 'priority' ? 'THE BIG PICTURE' : 'YOUR OWN COMPOSITION';
-  const title = view === 'priority' ? 'Priority map' : 'Find your frequency.';
+  const label = view === 'priority' ? t('THE BIG PICTURE', '纵览全局') : t('YOUR OWN COMPOSITION', '你的专属乐谱');
+  const title = view === 'priority' ? t('Priority map', '优先级地图') : t('Find your frequency.', '找到自己的频率。');
   const subtitle = view === 'priority'
-    ? 'Importance increases upward. Urgency increases to the right.'
-    : `Mood: ${state.mood?.label || 'My rhythm'}  ·  My frequency: Level ${state.mood?.level || 1}`;
+    ? t('Importance increases upward. Urgency increases to the right.', '越向上越重要，越向右越紧急。')
+    : t('Mood: {mood}  ·  My frequency: Level {level}', '心情：{mood}  ·  我的频率：等级 {level}', { mood: state.mood?.label ? moodLabel(state.mood.label) : t('My rhythm', '我的节奏'), level: state.mood?.level || 1 });
   const subtitleLines = wrap(subtitle, WIDTH - 128, 17);
-  const filterLines = filterLabel ? wrap(`View: ${filterLabel}`, WIDTH - 128, 14) : [];
+  const filterLines = filterLabel ? wrap(t('View: {filter}', '显示范围：{filter}', { filter: filterLabel }), WIDTH - 128, 14) : [];
   const subtitleExtra = (subtitleLines.length - 1) * 25;
   const height = 200 + subtitleExtra + filterLines.length * 22;
-  const stamp = date.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
+  const stamp = date.toLocaleString(getLocale(), { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
   return {
     height,
     markup: text('cadence.', 64, 48, 26, '#365d48', 'font-weight="700"')
@@ -114,7 +115,7 @@ function header(view, state, filterLabel, date) {
 function itemCard(item, x, y, width, height, titleLines, palette, extra = '') {
   return `<g data-item-id="${xml(item.id)}" ${extra}><title>${xml(item.title)}</title>`
     + rect(x, y, width, height, palette.background, palette.border, 12)
-    + text(`${item.kind === 'business' ? 'BUSINESS' : 'MATTER'}${item.completed ? ' · COMPLETE' : ''}`, x + 16, y + 27, 14, palette.foreground, 'letter-spacing="0.4"')
+    + text(`${item.kind === 'business' ? t('BUSINESS', '事务') : t('MATTER', '生活')}${item.completed ? t(' · COMPLETE', ' · 已完成') : ''}`, x + 16, y + 27, 14, palette.foreground, 'letter-spacing="0.4"')
     + lines(titleLines, x + 16, y + 57, 17, palette.foreground, 25, `font-weight="500"${item.completed ? ' text-decoration="line-through"' : ''}`)
     + '</g>';
 }
@@ -123,10 +124,10 @@ function priorityMarkup(items, top) {
   const plot = { x: 106, y: top + 26, width: 1270, height: 760 };
   const halfWidth = plot.width / 2, halfHeight = plot.height / 2;
   const quadrants = [
-    [0, 0, '#f6f6ed', '02', 'Plan with care', 'Important, less urgent'],
-    [1, 0, '#faf1e5', '01', 'Make it happen', 'Important & urgent'],
-    [0, 1, '#f5f6f1', '04', 'Leave some space', 'Less important, less urgent'],
-    [1, 1, '#f8f3ec', '03', 'Keep it simple', 'Urgent, less important'],
+    [0, 0, '#f6f6ed', '02', t('Plan with care', '从容规划'), t('Important, less urgent', '重要，但不紧急')],
+    [1, 0, '#faf1e5', '01', t('Make it happen', '现在行动'), t('Important & urgent', '重要且紧急')],
+    [0, 1, '#f5f6f1', '04', t('Leave some space', '留些余地'), t('Less important, less urgent', '不太重要，也不紧急')],
+    [1, 1, '#f8f3ec', '03', t('Keep it simple', '简单处理'), t('Urgent, less important', '紧急，但不太重要')],
   ];
   let markup = `<defs><clipPath id="map-clip">${rect(plot.x, plot.y, plot.width, plot.height, '#fff', '', 14)}</clipPath><pattern id="map-dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="#d5dbc9"/></pattern></defs>`;
   markup += `<g data-board="priority" data-plot-x="${plot.x}" data-plot-y="${plot.y}" data-plot-width="${plot.width}" data-plot-height="${plot.height}">`;
@@ -154,13 +155,13 @@ function priorityMarkup(items, top) {
     markup += itemCard(item, x, y, cardWidth, cardHeight, titleLines, colors(item), `data-urgency="${urgency}" data-importance="${importance}" data-anchor-x="${round(anchorX)}" data-anchor-y="${round(anchorY)}"`);
   }
   if (!items.length) {
-    markup += text('A little space for what comes next.', plot.x + halfWidth, plot.y + halfHeight - 15, 24, MUTED, 'text-anchor="middle"');
-    markup += text('No placed items in this view.', plot.x + halfWidth, plot.y + halfHeight + 21, 17, MUTED, 'text-anchor="middle"');
+    markup += text(t('A little space for what comes next.', '为接下来的事留一点空间。'), plot.x + halfWidth, plot.y + halfHeight - 15, 24, MUTED, 'text-anchor="middle"');
+    markup += text(t('No placed items in this view.', '当前视图中还没有放置事项。'), plot.x + halfWidth, plot.y + halfHeight + 21, 17, MUTED, 'text-anchor="middle"');
   }
-  markup += text('IMPORTANCE →', 53, plot.y + halfHeight, 15, MUTED, `text-anchor="middle" transform="rotate(-90 53 ${plot.y + halfHeight})" letter-spacing="1.4"`);
-  markup += text('LESS URGENT', plot.x, plot.y + plot.height + 38, 14, MUTED);
-  markup += text('URGENCY →', plot.x + halfWidth, plot.y + plot.height + 38, 15, MUTED, 'text-anchor="middle" letter-spacing="1.4"');
-  markup += text('MORE URGENT', plot.x + plot.width, plot.y + plot.height + 38, 14, MUTED, 'text-anchor="end"');
+  markup += text(t('IMPORTANCE →', '重要程度 →'), 53, plot.y + halfHeight, 15, MUTED, `text-anchor="middle" transform="rotate(-90 53 ${plot.y + halfHeight})" letter-spacing="1.4"`);
+  markup += text(t('LESS URGENT', '较不紧急'), plot.x, plot.y + plot.height + 38, 14, MUTED);
+  markup += text(t('URGENCY →', '紧急程度 →'), plot.x + halfWidth, plot.y + plot.height + 38, 15, MUTED, 'text-anchor="middle" letter-spacing="1.4"');
+  markup += text(t('MORE URGENT', '更加紧急'), plot.x + plot.width, plot.y + plot.height + 38, 14, MUTED, 'text-anchor="end"');
   markup += '</g>';
   return { markup, bottom: plot.y + plot.height + 66 };
 }
@@ -172,7 +173,7 @@ function compositionMarkup(items, state, top) {
   for (let level = count; level >= 1; level--) {
     const tracks = [];
     const levelItems = items.filter(item => item.level === level);
-    const description = state.settings.levelDescriptions[level - 1] || (state.mood?.level === level ? 'Your current frequency' : 'Your own meaning');
+    const description = state.settings.levelDescriptions[level - 1] || (state.mood?.level === level ? t('Your current frequency', '你当前的频率') : t('Your own meaning', '含义由你定义'));
     const descriptionLines = wrap(description, 178, 14);
     for (const item of levelItems) {
       const titleLines = wrap(item.title, cardWidth - 32, 17);
@@ -189,8 +190,8 @@ function compositionMarkup(items, state, top) {
     markup += `<g data-level="${level}" data-row-y="${y}" data-row-height="${rowHeight}">`;
     if (current) markup += rect(64, y, WIDTH - 128, rowHeight, '#f0f4e9', '#dfe7d5', 14);
     markup += text(String(level).padStart(2, '0'), 86, y + 53, 32, '#82966e', 'font-family="Georgia,serif" font-style="italic"');
-    markup += text('String Frequency', 143, y + 35, 14, MUTED);
-    markup += text(`Level ${level}`, 143, y + 61, 18, '#526d3e', 'font-weight="600"');
+    markup += text(t('String Frequency', '弦频'), 143, y + 35, 14, MUTED);
+    markup += text(t('Level {level}', '等级 {level}', { level }), 143, y + 61, 18, '#526d3e', 'font-weight="600"');
     markup += lines(descriptionLines, 143, y + 88, 14, MUTED, 21);
     let trackY = y + (rowHeight - trackHeight) / 2;
     heights.forEach((height, index) => {
@@ -210,12 +211,12 @@ function compositionMarkup(items, state, top) {
 
 /** Render a portable image of the requested board without changing any saved data. */
 export function buildSnapshot({ view, state, items = state?.items, filterLabel = '', createdAt = new Date() } = {}) {
-  if (!['priority', 'strings'].includes(view)) throw new Error('Choose the priority map or composition to save a snapshot.');
-  if (!state || !Array.isArray(items)) throw new Error('The board is not ready for a snapshot.');
+  if (!['priority', 'strings'].includes(view)) throw new Error(t("Choose the priority map or composition to save a snapshot.", "请选择优先级地图或乐谱来保存快照。"));
+  if (!state || !Array.isArray(items)) throw new Error(t("The board is not ready for a snapshot.", "面板尚未准备好，请稍后重试。"));
   const date = createdAt instanceof Date ? new Date(createdAt) : new Date(createdAt);
-  if (!Number.isFinite(date.getTime())) throw new Error('The snapshot date is invalid.');
+  if (!Number.isFinite(date.getTime())) throw new Error(t("The snapshot date is invalid.", "快照日期无效。"));
   if (view === 'strings' && (!Number.isInteger(state.settings?.levelCount) || state.settings.levelCount < 1 || state.settings.levelCount > 12 || !Array.isArray(state.settings.levelDescriptions))) {
-    throw new Error('The composition has an invalid frequency scale.');
+    throw new Error(t("The composition has an invalid frequency scale.", "乐谱中的频率等级设置无效。"));
   }
   const selected = view === 'priority'
     ? items.filter(item => item.priority !== null && item.priority !== undefined)
@@ -224,9 +225,10 @@ export function buildSnapshot({ view, state, items = state?.items, filterLabel =
   const board = view === 'priority' ? priorityMarkup(selected, heading.height) : compositionMarkup(selected, state, heading.height);
   const height = Math.ceil(board.bottom + 85);
   const name = view === 'priority' ? 'priority-map' : 'composition';
-  const title = view === 'priority' ? 'Cadence priority map snapshot' : 'Cadence composition snapshot';
-  const subtitle = `${selected.length} ${selected.length === 1 ? 'item' : 'items'} · ${view === 'strings' ? 'All frequency levels included' : 'Your collection is kept separately'}`;
-  const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}" role="img" aria-labelledby="snapshot-title snapshot-desc" data-view="${view}" data-created-at="${date.toISOString()}"><title id="snapshot-title">${title}</title><desc id="snapshot-desc">${xml(subtitle)}. Saved ${xml(date.toISOString())}.${filterLabel ? ` ${xml(filterLabel)}.` : ''}</desc><style>text{font-family:Arial,Helvetica,sans-serif}text[font-family]{font-family:Georgia,serif}</style>${rect(0, 0, WIDTH, height, BG, '', 0)}${rect(32, 16, WIDTH - 64, height - 32, PAPER, BORDER, 22)}${heading.markup}${board.markup}${line(64, board.bottom + 16, WIDTH - 64, board.bottom + 16)}${text(subtitle, 64, board.bottom + 48, 14, MUTED)}${text('A little structure. More room to be you.', WIDTH - 64, board.bottom + 48, 14, MUTED, 'text-anchor="end"')}</svg>`;
+  const title = view === 'priority' ? t("Cadence priority map snapshot", "Cadence 优先级地图快照") : t("Cadence composition snapshot", "Cadence 乐谱快照");
+  const subtitle = t(selected.length === 1 ? '{count} item' : '{count} items', '{count} 个事项', { count: selected.length }) + ' · ' + (view === 'strings' ? t('All frequency levels included', '包含全部频率等级') : t('Your collection is kept separately', '收藏中的事项单独保留'));
+  const savedLabel = t('Saved {date}.', '保存时间：{date}。', { date: date.toISOString() });
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" lang="${getLocale()}" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}" role="img" aria-labelledby="snapshot-title snapshot-desc" data-view="${view}" data-created-at="${date.toISOString()}"><title id="snapshot-title">${xml(title)}</title><desc id="snapshot-desc">${xml(subtitle)}. ${xml(savedLabel)}${filterLabel ? ` ${xml(filterLabel)}.` : ''}</desc><style>text{font-family:Arial,Helvetica,'Microsoft YaHei','PingFang SC',sans-serif}text[font-family]{font-family:Georgia,'Microsoft YaHei','PingFang SC',serif}</style>${rect(0, 0, WIDTH, height, BG, '', 0)}${rect(32, 16, WIDTH - 64, height - 32, PAPER, BORDER, 22)}${heading.markup}${board.markup}${line(64, board.bottom + 16, WIDTH - 64, board.bottom + 16)}${text(subtitle, 64, board.bottom + 48, 14, MUTED)}${text(t("A little structure. More room to be you.", "一点条理，更多自在。"), WIDTH - 64, board.bottom + 48, 14, MUTED, 'text-anchor="end"')}</svg>`;
   return { svg, width: WIDTH, height, filenameBase: `cadence-${name}-${dateParts(date)}` };
 }
 
@@ -243,8 +245,8 @@ function saveBlob(blob, filename) {
 
 /** Save a PNG or editable vector SVG locally; no upload or third-party request. */
 export async function downloadSnapshot({ format = 'png', ...options } = {}) {
-  if (!['png', 'svg'].includes(format)) throw new Error('Choose PNG or SVG for your snapshot.');
-  if (typeof document === 'undefined') throw new Error('Snapshot downloads need a browser.');
+  if (!['png', 'svg'].includes(format)) throw new Error(t("Choose PNG or SVG for your snapshot.", "请选择 PNG 或 SVG 格式。"));
+  if (typeof document === 'undefined') throw new Error(t("Snapshot downloads need a browser.", "请在浏览器中下载快照。"));
   const snapshot = buildSnapshot(options);
   const filename = `${snapshot.filenameBase}.${format}`;
   const svgBlob = new Blob([snapshot.svg], { type: 'image/svg+xml;charset=utf-8' });
@@ -253,29 +255,29 @@ export async function downloadSnapshot({ format = 'png', ...options } = {}) {
     return { filename, width: snapshot.width, height: snapshot.height };
   }
   const scale = Math.min(2, 16384 / snapshot.width, 16384 / snapshot.height, Math.sqrt(24_000_000 / (snapshot.width * snapshot.height)));
-  if (scale < 1) throw new Error('This board is too large for a readable PNG. Save it as SVG, or filter the items first.');
+  if (scale < 1) throw new Error(t("This board is too large for a readable PNG. Save it as SVG, or filter the items first.", "此面板过大，无法生成清晰的 PNG。请保存为 SVG，或先筛选事项。"));
   const width = Math.floor(snapshot.width * scale), height = Math.floor(snapshot.height * scale);
   const svgUrl = URL.createObjectURL(svgBlob);
   try {
     const image = await new Promise((resolve, reject) => {
       const image = new Image();
       image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error('Your browser could not render this PNG. Save the snapshot as SVG instead.'));
+      image.onerror = () => reject(new Error(t("Your browser could not render this PNG. Save the snapshot as SVG instead.", "浏览器无法生成此 PNG，请保存为 SVG。")));
       image.src = svgUrl;
     });
     const canvas = document.createElement('canvas');
     canvas.width = width; canvas.height = height;
     const context = canvas.getContext('2d');
-    if (!context) throw new Error('Your browser cannot create this PNG. Save the snapshot as SVG instead.');
+    if (!context) throw new Error(t("Your browser cannot create this PNG. Save the snapshot as SVG instead.", "浏览器无法创建此 PNG，请保存为 SVG。"));
     context.fillStyle = BG;
     context.fillRect(0, 0, width, height);
     context.drawImage(image, 0, 0, width, height);
-    const png = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('The PNG could not be saved. Try SVG instead.')), 'image/png'));
+    const png = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error(t("The PNG could not be saved. Try SVG instead.", "无法保存 PNG，请尝试 SVG。"))), 'image/png'));
     saveBlob(png, filename);
     return { filename, width, height };
   } catch (error) {
     if (error instanceof Error && /SVG|snapshot|PNG/.test(error.message)) throw error;
-    throw new Error('The PNG could not be saved in this browser. Try SVG instead.');
+    throw new Error(t("The PNG could not be saved in this browser. Try SVG instead.", "此浏览器无法保存 PNG，请尝试 SVG。"));
   } finally {
     URL.revokeObjectURL(svgUrl);
   }
