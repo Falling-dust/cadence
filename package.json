@@ -1,6 +1,6 @@
 {
   "name": "cadence",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "test": "node --test tests/*.test.js",
     "test:browser": "node scripts/browser-test.mjs",
     "test:language": "node scripts/language-browser-test.mjs",
-    "test:appearance": "node scripts/appearance-browser-test.mjs"
+    "test:appearance": "node scripts/appearance-browser-test.mjs",
+    "test:checklist": "node scripts/checklist-browser-test.mjs"
   }
 }

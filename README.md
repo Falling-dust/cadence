@@ -1,6 +1,6 @@
 # Cadence
 
-A personal workspace for priorities, mood, and time. Cadence is a dependency-free browser application: static HTML, CSS, and JavaScript. The hosted app opens without a login, and every visitor has a separate workspace stored in their own browser. The source repository can remain private independently of the site's access setting.
+A personal workspace for priorities, mood, focused time, and daily or one-time activities. Cadence is a dependency-free browser application: static HTML, CSS, and JavaScript. The hosted app opens without a login, and every visitor has a separate workspace stored in their own browser. The source repository can remain private independently of the site's access setting.
 
 [Open Cadence](https://cadence-priority-and-mood.avidpoppy3.chatgpt.site) · [Private source repository](https://github.com/Falling-dust/cadence)
 
@@ -14,19 +14,26 @@ npm start
 
 Open **http://127.0.0.1:4175**. No `npm install` is needed. The preview server listens only on your device. Set the `PORT` environment variable if port 4175 is already occupied. Use the HTTP server instead of opening `index.html` directly; JavaScript modules require a supported origin.
 
-## The three modules
+## The four modules
 
 - **Priority map:** choose your mood and current string frequency, capture Business or Matter items, and drag items onto a coordinate map. Urgency increases to the right; importance increases upward. Placed items remain in the library with a dimmed appearance. Their copies on the map remain bright. You can reposition them, edit them, and mark them complete.
 - **Mood & strings:** organize Matter items on a musical staff. The lowest level is at the bottom and higher levels appear above it. You define what the levels mean; they are not assigned a psychological or energy meaning. Matter items are shared with the priority module, so edits stay synchronized. Your selected frequency helps identify matching activities.
 - **Focus timer:** start and stop a timer with a linked item or your own description, review completed sessions on a local weekly calendar, and export time entries to an `.ics` calendar file. A running timer survives a page reload. Live Toggl integration and external calendar synchronization are future work.
+- **[Checklist](https://cadence-priority-and-mood.avidpoppy3.chatgpt.site/#checklist):** add a Daily routine or a One-time activity, then click its checkbox or title to mark it done. Click again to reopen it. Each group folds independently and shows how many activities are complete even when closed.
 
 Dragging has a form-based alternative for keyboard and touch users. Sample items make the initial layout easier to explore; they can be edited or removed.
+
+## Using the checklist
+
+Choose **New activity**, enter a name, and select **Daily** or **One-time**. The add button inside either group preselects that type. Daily checkmarks clear at midnight in your device’s time zone, including when the tab stays open or wakes from sleep. One-time activities stay checked until you reopen them. The checklist tracks current completion, not a history of every day.
+
+Use the pencil beside an activity to rename it, move it between groups, or delete it after confirmation. Moving an activity preserves whether it currently looks checked. Checklist activities are independent of cards and focus sessions. Your JSON backup includes the activities, checkmarks, and folded groups; older backups open with an empty checklist.
 
 ## English and Chinese
 
 Use **English / 简体中文** at the top of any module to switch the interface language. A new browser workspace starts in English. Your choice is remembered on this browser under `cadence.language`, separately from your workspace data, and takes effect immediately without a page reload.
 
-Navigation, forms, help, calendar dates, messages, and snapshot labels follow the selected language. Your item titles, notes, custom mood text, frequency descriptions, and recorded session titles remain exactly as you entered them. Changing language preserves the current module, filters, draft focus description, and any running timer. JSON backups preserve editable workspace data; importing a backup does not override this browser's language choice.
+Navigation, forms, help, calendar dates, messages, and snapshot labels follow the selected language. Your item and checklist titles, notes, custom mood text, frequency descriptions, and recorded session titles remain exactly as you entered them. Changing language preserves the current module, filters, draft focus description, and any running timer. JSON backups preserve editable workspace data; importing a backup does not override this browser's language choice.
 
 ## Remove a placement without deleting an item
 
@@ -74,11 +81,14 @@ dist/snapshots.js   Local PNG and SVG board snapshot export
 dist/store.js       Shared state, validation, persistence, imports and exports
 dist/focus.js       Timer, session calendar, and calendar export
 dist/focus.css      Focus module styles
+dist/checklist.js   Activity editor, collapsible groups, and daily rollover
+dist/checklist.css  Checklist layout, checkboxes, and small-screen navigation
+dist/dates.js       Local calendar dates shared by the checklist and timer
 scripts/serve.mjs   Local static server
 tests/             State-model tests
 ```
 
-All modules use the same item records. Map coordinates, string level, and score position are separate properties, so organizing an item in one module does not remove it from the other. Timer sessions retain their own titles and timestamps, preserving history when task text changes.
+The priority and string boards share item records. Map coordinates, string level, and score position are separate properties, so organizing an item in one module does not remove it from the other. Timer sessions retain their own titles and timestamps, preserving history when task text changes.
 
 ## Verification
 
@@ -93,5 +103,7 @@ With the local server running, use `npm run test:browser` to exercise dragging, 
 Run `npm run test:language` against the same local server to verify both languages, saved preferences, unchanged personal data, Chinese forms and exports, timer continuity, and the mobile language switch.
 
 Run `npm run test:appearance` to verify live appearance previews, saved color reuse, opacity and map sizing, legacy backups, snapshot exports, and readable controls on narrow screens.
+
+Run `npm run test:checklist` to exercise checking and reopening activities, local midnight and wake from sleep, folding, edits, backup replacement, keyboard controls, and the bilingual mobile layout.
 
 The `.openai/hosting.json` manifest describes the static Site deployment. The files in `dist/` can also be served by any conventional static web host.

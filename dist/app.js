@@ -4,15 +4,17 @@ import { ITEM_PALETTE, itemColors, itemAppearanceStyle } from './colors.js';
 import { downloadSnapshot } from './snapshots.js';
 import { t, getLanguage, setLanguage, getLocale, moodLabel } from './i18n.js';
 import { layoutMapCards } from './layout.js';
+import { renderChecklist, bindChecklist } from './checklist.js';
 
 const app = document.querySelector('#app');
 const modal = document.querySelector('#modal');
-let view = ['priority', 'strings', 'focus'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'priority';
+const views = ['priority', 'strings', 'focus', 'checklist'];
+let view = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'priority';
 let filter = 'all';
 let search = '';
 let matchingOnly = false;
 let showCompleted = false;
-let cleanupFocus;
+let cleanupView;
 let toastTimeout;
 let ignoreClickUntil = 0;
 
@@ -21,6 +23,10 @@ const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   strings: '<path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  checklist: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m6 9 1.5 1.5L10 8m2 1h5M6.5 15h2m3.5 0h5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  flag: '<path d="M5 21V4m0 1c5-4 9 4 15 0l-2 5 2 4c-6 4-10-4-15 0"/>',
+  pencil: '<path d="m15 5 4 4M4 20l5-1 11-11a2.8 2.8 0 0 0-4-4L5 15z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   settings: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',
   arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
@@ -61,7 +67,7 @@ function visibleItems(state) { return state.items.filter(i => (showCompleted || 
 function header(state) {
   const saved = getStorageStatus().ok;
   return `<header class="topbar"><a class="brand" href="#priority" aria-label="${t("Cadence home", "Cadence 首页")}"><span class="brand-symbol"><i></i><i></i><i></i><i></i></span><span>cadence<span class="brand-dot">.</span></span></a>
-    <nav class="main-nav" aria-label="${t("Workspace modules", "工作空间模块")}">${[['priority', 'grid', t("Priority map", "优先级地图")], ['strings', 'strings', t("Mood & strings", "心情与弦频")], ['focus', 'clock', t("Focus timer", "专注计时")]].map(([id, glyph, title]) => `<button data-view="${id}" data-testid="nav-${id}" class="nav-item ${view === id ? 'active' : ''}" ${view === id ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${title}</span>${id === 'focus' && state.timer ? '<span class="live-dot"></span>' : ''}</button>`).join('')}</nav>
+    <nav class="main-nav" aria-label="${t("Workspace modules", "工作空间模块")}">${[['priority', 'grid', t("Priority map", "优先级地图")], ['strings', 'strings', t("Mood & strings", "心情与弦频")], ['focus', 'clock', t("Focus timer", "专注计时")], ['checklist', 'checklist', t("Checklist", "行动清单")]].map(([id, glyph, title]) => `<button data-view="${id}" data-testid="nav-${id}" class="nav-item ${view === id ? 'active' : ''}" ${view === id ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${title}</span>${id === 'focus' && state.timer ? '<span class="live-dot"></span>' : ''}</button>`).join('')}</nav>
     <div class="topbar-end"><div class="language-switch" role="group" aria-label="${t('Interface language', '界面语言')}">${[['en', 'English'], ['zh-CN', '简体中文']].map(([code, label]) => `<button type="button" class="language-option" data-language="${code}" lang="${code}" aria-pressed="${getLanguage() === code}">${label}</button>`).join('')}</div><span class="local-status" title="${t("Your data is stored in this browser. Export a backup in Settings.", "数据保存在此浏览器中。可在设置中导出备份。")}"><span></span> ${saved ? t("Saved on this device", "已保存到此设备") : t("Unsaved · export a backup", "尚未保存 · 请导出备份")}</span><button class="avatar" data-action="settings" aria-label="${t("Open workspace settings", "打开工作空间设置")}">${icon('settings')}</button></div></header>`;
 }
 function moodPanel(state) {
@@ -90,14 +96,23 @@ function scoreBoard(state) {
   const levels = Array.from({ length: state.settings.levelCount }, (_, i) => state.settings.levelCount - i);
   return `<section class="board-panel score-panel"><div class="board-heading"><div><div class="section-label">${t("YOUR OWN COMPOSITION", "谱写自己的乐章")}</div><h2>${t("Find your frequency.", "找到你的频率。")}</h2></div><div class="board-tools"><button class="button secondary snapshot-button" data-action="snapshot" data-testid="strings-snapshot">${icon('download')} ${t("Snapshot", "快照")}</button><button class="text-button" data-action="levels">${icon('settings')} ${t("Tune your levels", "调整频率等级")}</button></div></div><div class="score-toolbar"><span class="frequency-pill">${icon('spark')} ${escape(moodLabel(state.mood.label))} · ${t("Level {n}", "等级 {n}", { n: state.mood.level })}</span><label class="match-toggle"><input type="checkbox" id="match-only" ${matchingOnly ? 'checked' : ''}> ${t("My frequency only", "只显示我的频率")}</label></div><div class="score-scroll" data-testid="score-board">${levels.map(level => `<div class="score-row ${level === state.mood.level ? 'is-current' : ''}"><div class="score-level-label"><span class="level-number">${String(level).padStart(2, '0')}</span><div><strong>${t("String Frequency", "弦频")}</strong><span>${t("Level {n}", "等级 {n}", { n: level })}</span><small>${escape(state.settings.levelDescriptions[level - 1] || (level === state.mood.level ? t("Your current frequency", "你当前的频率") : t("Your own meaning", "由你赋予含义")))}</small></div></div><div class="score-lane" data-level="${level}" aria-label="${levelName(level)}"><div class="staff-lines"></div>${items.filter(i => i.level === level).map(i => `<button class="score-card appearance-card ${i.color ? 'has-custom-color' : ''} ${i.completed ? 'is-complete' : ''}" data-edit="${escape(i.id)}" data-item-id="${escape(i.id)}" data-drag-id="${escape(i.id)}" data-location="score" style="--x:${i.scoreX}%;${itemAppearanceStyle(i, 'score', state.settings.levelCount - level + 1)}" aria-label="${escape(t("{title}, {level}. Enter to edit, arrow keys to move.", "{title}，{level}。按回车编辑，方向键移动。", { title: i.title, level: levelName(level) }))}"><span class="note-symbol">♪</span><span>${escape(i.title)}</span></button>`).join('')}</div></div>`).join('')}</div><div class="board-footer"><span>${icon('strings')} ${t("Higher levels sit higher on the score.", "等级越高，在乐谱中的位置越高。")}</span><span>${t("Drag to rearrange · Your scale, your meaning", "拖动调整 · 你的刻度，由你定义")}</span></div></section>`;
 }
+function formatHeadingDate(date) {
+  return new Intl.DateTimeFormat(getLocale(), { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
+}
 function render() {
-  cleanupFocus?.(); cleanupFocus = null;
+  cleanupView?.(); cleanupView = null;
   const state = getState();
-  const descriptions = { priority: [t("A little clarity. A little calm.", "多一点清晰，多一点从容。"), t("Make room for what matters.", "为重要的事留出空间。"), t("Bring your priorities into focus, at your own pace.", "按自己的节奏，理清轻重缓急。")], strings: [t("LESS PRESSURE. MORE HARMONY.", "少一点压力，多一点和谐。"), t("Move to your own rhythm.", "跟随自己的节奏。"), t("Let your mood meet the things you want to do.", "让心情遇见你想做的事。")], focus: [t("ONE THING AT A TIME.", "一次专注一件事。"), t("Give your time a little intention.", "让时间花得更有心意。"), t("A quiet space to focus, and see where your time goes.", "在安静的空间里专注，也看见时间的去向。")] };
+  const descriptions = { priority: [t("A little clarity. A little calm.", "多一点清晰，多一点从容。"), t("Make room for what matters.", "为重要的事留出空间。"), t("Bring your priorities into focus, at your own pace.", "按自己的节奏，理清轻重缓急。")], strings: [t("LESS PRESSURE. MORE HARMONY.", "少一点压力，多一点和谐。"), t("Move to your own rhythm.", "跟随自己的节奏。"), t("Let your mood meet the things you want to do.", "让心情遇见你想做的事。")], focus: [t("ONE THING AT A TIME.", "一次专注一件事。"), t("Give your time a little intention.", "让时间花得更有心意。"), t("A quiet space to focus, and see where your time goes.", "在安静的空间里专注，也看见时间的去向。")], checklist: [t("DAILY & ONE-TIME", "每日与一次性活动"), t("Your checklist.", "我的行动清单"), t("Keep track of daily routines and things you only need to do once.", "记下每天的习惯和只需做一次的事，完成一项就勾选一项。")] };
   const [eyebrow, title, subtitle] = descriptions[view];
   const status = getStorageStatus();
-  app.innerHTML = `${header(state)}<main><section class="page-heading"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="page-subtitle">${subtitle}</p></div><div class="page-heading-actions"><span class="today-label">${new Intl.DateTimeFormat(getLocale(), { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date())}</span>${view !== 'focus' ? `<button class="button primary" data-action="add">${icon('plus')} ${view === 'strings' ? t("New matter", "新建生活事项") : t("New item", "新建事项")}</button>` : ''}</div></section>${!status.ok ? `<div class="storage-warning" role="alert">${escape(t(status.message + " Export a backup from Settings to keep your work.", "无法读取或保存此设备上的数据。当前修改暂存在内存中；离开前请从设置中导出备份。"))}</div>` : ''}${view !== 'focus' ? `<div class="workspace">${library(state)}${view === 'priority' ? priorityBoard(state) : scoreBoard(state)}</div>` : renderFocus({ state, update, escape, icon, toast })}<footer class="page-footer"><span><span class="mini-logo">〰</span> ${t("A little structure. More room to be you.", "一点条理，更多自在。")}</span><button class="text-button" data-action="settings">${t("Your data & preferences", "数据与偏好设置")} ${icon('arrow')}</button></footer></main>`;
-  if (view === 'focus') cleanupFocus = bindFocus({ root: app, state, update, escape, icon, toast });
+  const isBoard = view === 'priority' || view === 'strings';
+  const newButton = isBoard ? `<button class="button primary" data-action="add">${icon('plus')} ${view === 'strings' ? t("New matter", "新建生活事项") : t("New item", "新建事项")}</button>`
+    : view === 'checklist' ? `<button class="button primary" data-activity-add="daily">${icon('plus')} ${t('New activity', '新建活动')}</button>` : '';
+  const content = isBoard ? `<div class="workspace">${library(state)}${view === 'priority' ? priorityBoard(state) : scoreBoard(state)}</div>`
+    : view === 'checklist' ? renderChecklist(state.checklist, { escape, icon }) : renderFocus({ state, update, escape, icon, toast });
+  app.innerHTML = `${header(state)}<main><section class="page-heading"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="page-subtitle">${subtitle}</p></div><div class="page-heading-actions"><span class="today-label">${formatHeadingDate(new Date())}</span>${newButton}</div></section>${!status.ok ? `<div class="storage-warning" role="alert">${escape(t(status.message + " Export a backup from Settings to keep your work.", "无法读取或保存此设备上的数据。当前修改暂存在内存中；离开前请从设置中导出备份。"))}</div>` : ''}${content}<footer class="page-footer"><span><span class="mini-logo">〰</span> ${t("A little structure. More room to be you.", "一点条理，更多自在。")}</span><button class="text-button" data-action="settings">${t("Your data & preferences", "数据与偏好设置")} ${icon('arrow')}</button></footer></main>`;
+  if (view === 'focus') cleanupView = bindFocus({ root: app, state, update, escape, icon, toast });
+  if (view === 'checklist') cleanupView = bindChecklist({ root: app, modal, openDialog, dialogHeading, confirmDialog, icon, escape, toast, formatDate: formatHeadingDate });
   if (view === 'strings') layoutScoreCards();
   if (view === 'priority') layoutMapCards(app);
 }
@@ -328,12 +343,12 @@ function levelsDialog() {
 
 function download(name, text, type) { const url = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function settingsDialog() {
-  openDialog(`${dialogHeading(t("MAKE YOURSELF AT HOME", "让这里更适合你"), t("Your workspace.", "你的工作空间。"))}<div class="settings-section"><h3>${t("Your frequency scale", "你的频率刻度")}</h3><p>${t("Define your own levels and what each one means.", "自定义等级数量及每个等级的含义。")}</p><button class="button secondary" id="open-levels">${icon('strings')} ${t("Edit frequency levels", "编辑频率等级")}</button></div><div class="settings-section"><h3>${t("Keep your work close", "好好保存你的内容")}</h3><p>${t("Data is saved in this browser on this device. Export a backup to move it elsewhere or keep a copy. Hosted and local versions have separate storage.", "数据保存在此设备的浏览器中。导出备份可以迁移数据或保留副本。在线版本和本地版本使用独立的存储空间。")}</p><div class="settings-buttons"><button class="button secondary" id="export-data">${icon('download')} ${t("Export backup", "导出备份")}</button><button class="button secondary" id="import-data">${icon('upload')} ${t("Import backup", "导入备份")}</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden></div><div class="settings-section"><h3>${t("A fresh page", "开启新的一页")}</h3><p>${t("The first visit includes example items to explore. Start an empty workspace when you’re ready.", "首次访问时提供示例事项供你探索。准备好后，可以开始使用空白工作空间。")}</p><button class="button secondary" id="clear-data">${t("Start with a blank workspace", "开始使用空白工作空间")}</button></div><div class="settings-bottom"><span>Cadence · v1.4</span><button class="text-button" data-close>${t("Done", "完成")} ${icon('check')}</button></div>`);
+  openDialog(`${dialogHeading(t("MAKE YOURSELF AT HOME", "让这里更适合你"), t("Your workspace.", "你的工作空间。"))}<div class="settings-section"><h3>${t("Your frequency scale", "你的频率刻度")}</h3><p>${t("Define your own levels and what each one means.", "自定义等级数量及每个等级的含义。")}</p><button class="button secondary" id="open-levels">${icon('strings')} ${t("Edit frequency levels", "编辑频率等级")}</button></div><div class="settings-section"><h3>${t("Keep your work close", "好好保存你的内容")}</h3><p>${t("Data is saved in this browser on this device. Export a backup to move it elsewhere or keep a copy. Hosted and local versions have separate storage.", "数据保存在此设备的浏览器中。导出备份可以迁移数据或保留副本。在线版本和本地版本使用独立的存储空间。")}</p><div class="settings-buttons"><button class="button secondary" id="export-data">${icon('download')} ${t("Export backup", "导出备份")}</button><button class="button secondary" id="import-data">${icon('upload')} ${t("Import backup", "导入备份")}</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden></div><div class="settings-section"><h3>${t("A fresh page", "开启新的一页")}</h3><p>${t("The first visit includes example items to explore. Start an empty workspace when you’re ready.", "首次访问时提供示例事项供你探索。准备好后，可以开始使用空白工作空间。")}</p><button class="button secondary" id="clear-data">${t("Start with a blank workspace", "开始使用空白工作空间")}</button></div><div class="settings-bottom"><span>Cadence · v1.5</span><button class="text-button" data-close>${t("Done", "完成")} ${icon('check')}</button></div>`);
   modal.querySelector('#open-levels').addEventListener('click', levelsDialog);
   modal.querySelector('#export-data').addEventListener('click', () => { download(`cadence-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData(), 'application/json'); toast(t("Backup exported.", "备份已导出。")); });
   modal.querySelector('#import-data').addEventListener('click', () => modal.querySelector('#backup-file').click());
-  modal.querySelector('#backup-file').addEventListener('change', async e => { const file = e.target.files[0]; if (!file) return; if (file.size > 5 * 1024 * 1024) { toast(t("Please choose a backup smaller than 5 MB.", "请选择小于 5 MB 的备份文件。")); return; } try { const text = await file.text(); JSON.parse(text); confirmDialog(t("Replace your workspace?", "替换当前工作空间？"), t("This backup will replace your current items, preferences, timer, and sessions. Export a backup first if you want to keep them.", "此备份将替换当前的事项、偏好设置、计时器和专注记录。如需保留当前内容，请先导出备份。"), t("Import backup", "导入备份"), () => { importData(text); toast(t("Backup imported.", "备份已导入。")); }); } catch { toast(t("That file is not a readable JSON backup.", "此文件不是可读取的 JSON 备份。")); } });
-  modal.querySelector('#clear-data').addEventListener('click', () => confirmDialog(t("Start with a blank workspace?", "开始使用空白工作空间？"), t("All items and recorded sessions will be removed and any running timer will stop. Export a backup first to keep them.", "所有事项和专注记录将被删除，正在运行的计时器也会停止。如需保留，请先导出备份。"), t("Start fresh", "重新开始"), () => { resetData({ demo: false }); toast(t("A fresh page, just for you.", "全新的工作空间，属于你。")); }));
+  modal.querySelector('#backup-file').addEventListener('change', async e => { const file = e.target.files[0]; if (!file) return; if (file.size > 5 * 1024 * 1024) { toast(t("Please choose a backup smaller than 5 MB.", "请选择小于 5 MB 的备份文件。")); return; } try { const text = await file.text(); JSON.parse(text); confirmDialog(t("Replace your workspace?", "替换当前工作空间？"), t("This backup will replace your current items, checklist, preferences, timer, and sessions. Export a backup first if you want to keep them.", "此备份将替换当前的事项、行动清单、偏好设置、计时器和专注记录。如需保留当前内容，请先导出备份。"), t("Import backup", "导入备份"), () => { importData(text); toast(t("Backup imported.", "备份已导入。")); }); } catch { toast(t("That file is not a readable JSON backup.", "此文件不是可读取的 JSON 备份。")); } });
+  modal.querySelector('#clear-data').addEventListener('click', () => confirmDialog(t("Start with a blank workspace?", "开始使用空白工作空间？"), t("All items, checklist activities, and recorded sessions will be removed and any running timer will stop. Export a backup first to keep them.", "所有事项、清单活动和专注记录将被删除，正在运行的计时器也会停止。如需保留，请先导出备份。"), t("Start fresh", "重新开始"), () => { resetData({ demo: false }); toast(t("A fresh page, just for you.", "全新的工作空间，属于你。")); }));
 }
 
 function guideDialog() {
@@ -365,7 +380,14 @@ app.addEventListener('click', e => {
 });
 app.addEventListener('input', e => { if (e.target.id === 'search') { const position = e.target.selectionStart; search = e.target.value; render(); const input = app.querySelector('#search'); input.focus(); if (position !== null) input.setSelectionRange(position, position); } });
 app.addEventListener('change', e => { if (e.target.id === 'match-only') { matchingOnly = e.target.checked; render(); } if (e.target.id === 'show-completed') { showCompleted = e.target.checked; render(); } });
-window.addEventListener('hashchange', () => { const next = location.hash.slice(1); if (['priority', 'strings', 'focus'].includes(next)) { view = next; search = ''; render(); } });
+window.addEventListener('hashchange', () => {
+  const next = location.hash.slice(1);
+  if (views.includes(next)) {
+    const navFocused = document.activeElement?.matches('[data-view]');
+    view = next; search = ''; render();
+    if (navFocused) app.querySelector(`[data-view="${next}"]`)?.focus({ preventScroll: true });
+  }
+});
 modal.addEventListener('click', e => { if (e.target === modal) { const r = modal.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) modal.close(); } });
 
 // Pointer events support mouse, pen, and touch without a separate mobile drag path.

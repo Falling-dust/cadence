@@ -37,6 +37,34 @@ const itemColor = value => {
   return value.toLowerCase();
 };
 
+const emptyChecklist = () => ({ activities: [], collapsed: { daily: false, once: false } });
+
+function validateChecklist(value) {
+  if (value === undefined) return emptyChecklist(); // Older version-one workspaces.
+  const list = object(value, 'Checklist');
+  const collapsed = object(list.collapsed, 'Checklist groups');
+  if (!Array.isArray(list.activities) || list.activities.length > 10_000) fail('The checklist supports up to 10,000 activities.');
+  const ids = new Set();
+  const activities = list.activities.map((value, index) => {
+    const activity = object(value, `Checklist activity ${index + 1}`);
+    const id = identifier(activity.id, 'Activity ID');
+    if (ids.has(id)) fail(`Duplicate activity ID: ${id}.`);
+    ids.add(id);
+    const { kind, completedOn } = activity;
+    if (kind !== 'daily' && kind !== 'once') fail('Activity type must be daily or once.');
+    if (completedOn !== null) {
+      // This is a calendar date, not an instant. Reject impossible dates such as February 30.
+      const parsed = typeof completedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(completedOn)
+        ? new Date(completedOn + 'T00:00:00Z') : null;
+      if (!parsed || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== completedOn) {
+        fail('Activity completion must be null or a valid calendar date (YYYY-MM-DD).');
+      }
+    }
+    return { id, title: string(activity.title, 'Activity title', 180), kind, completedOn };
+  });
+  return { activities, collapsed: { daily: bool(collapsed.daily, 'Daily group folded'), once: bool(collapsed.once, 'One-time group folded') } };
+}
+
 /** Validate an entire backup, returning only recognized schema fields. */
 export function validateState(input) {
   object(input, 'Backup');
@@ -109,7 +137,7 @@ export function validateState(input) {
     const durationMs = number(session.durationMs, 'Session duration', 0, endedAt - startedAt, true);
     return { id, itemId: reference(session.itemId, 'Session item ID'), title: string(session.title, 'Session title', 180), startedAt, endedAt, durationMs };
   });
-  return { version: 1, items, mood, settings: { levelCount, levelDescriptions, savedColors }, timer, sessions };
+  return { version: 1, items, mood, settings: { levelCount, levelDescriptions, savedColors }, timer, sessions, checklist: validateChecklist(input.checklist) };
 }
 
 export function createInitialState({ demo = true } = {}) {
@@ -130,6 +158,7 @@ export function createInitialState({ demo = true } = {}) {
     settings: { levelCount: 5, levelDescriptions: ['', '', '', '', ''], savedColors: [] },
     timer: null,
     sessions: [],
+    checklist: emptyChecklist(),
   };
 }
 

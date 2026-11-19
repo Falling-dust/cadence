@@ -1,3 +1,4 @@
+import { localDate } from './dates.js';
 import { t, getLocale } from './i18n.js';
 
 let selectedDate = localDate(new Date());
@@ -16,10 +17,6 @@ const icons = {
   download: svg('<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>'),
   trash: svg('<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>'),
 };
-
-function localDate(date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
 
 function monday(date) {
   const value = new Date(date.getFullYear(), date.getMonth(), date.getDate());
