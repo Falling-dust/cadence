@@ -1,3 +1,4 @@
+import { emptyFocus, validateFocus, entryFields } from './focus-model.js';
 /** Shared, versioned state for every Cadence module. No network or account needed. */
 const STORAGE_KEY = 'cadence.v1';
 const MAX_IMPORT_LENGTH = 5_000_000;
@@ -119,10 +120,12 @@ export function validateState(input) {
       completed: bool(item.completed, 'Completion status'), createdAt: new Date(createdAt).toISOString(),
     };
   });
+  const focus = validateFocus(input.focus);
+  const projectIds = new Set(focus.projects.map(project => project.id));
   let timer = null;
   if (input.timer !== null) {
     const active = object(input.timer, 'Timer');
-    timer = { itemId: reference(active.itemId, 'Timer item ID'), title: string(active.title, 'Timer title', 180), startedAt: timestamp(active.startedAt, 'Timer start') };
+    timer = { itemId: reference(active.itemId, 'Timer item ID'), title: string(active.title, 'Timer title', 180), startedAt: timestamp(active.startedAt, 'Timer start'), ...entryFields(active, projectIds) };
   }
   if (!Array.isArray(input.sessions) || input.sessions.length > 50_000) fail('Sessions must be a list of at most 50,000 records.');
   const sessionIds = new Set();
@@ -135,9 +138,9 @@ export function validateState(input) {
     const endedAt = timestamp(session.endedAt, 'Session end');
     if (endedAt < startedAt) fail('A session cannot end before it starts.');
     const durationMs = number(session.durationMs, 'Session duration', 0, endedAt - startedAt, true);
-    return { id, itemId: reference(session.itemId, 'Session item ID'), title: string(session.title, 'Session title', 180), startedAt, endedAt, durationMs };
+    return { id, itemId: reference(session.itemId, 'Session item ID'), title: string(session.title, 'Session title', 180), startedAt, endedAt, durationMs, ...entryFields(session, projectIds) };
   });
-  return { version: 1, items, mood, settings: { levelCount, levelDescriptions, savedColors }, timer, sessions, checklist: validateChecklist(input.checklist) };
+  return { version: 1, items, mood, settings: { levelCount, levelDescriptions, savedColors }, timer, sessions, focus, checklist: validateChecklist(input.checklist) };
 }
 
 export function createInitialState({ demo = true } = {}) {
@@ -158,6 +161,7 @@ export function createInitialState({ demo = true } = {}) {
     settings: { levelCount: 5, levelDescriptions: ['', '', '', '', ''], savedColors: [] },
     timer: null,
     sessions: [],
+    focus: emptyFocus(),
     checklist: emptyChecklist(),
   };
 }
@@ -173,6 +177,7 @@ function freeze(value) {
 let storageStatus = { ok: true, message: 'Saved on this device' };
 let state = freeze(createInitialState());
 const listeners = new Set();
+let lastStored = null;
 
 function storage() {
   if (typeof globalThis.localStorage === 'undefined') fail('Browser storage is unavailable.');
@@ -184,15 +189,17 @@ try {
   if (saved !== null) {
     if (saved.length > MAX_IMPORT_LENGTH) fail('Saved data exceeds the supported size.');
     state = freeze(validateState(JSON.parse(saved)));
+    lastStored = saved;
   }
 } catch (error) {
   // Reading must never replace malformed data. Export/recovery remains a user choice.
   storageStatus = { ok: false, message: `Could not load saved data: ${error.message} Changes are currently in memory; export a backup before leaving.` };
 }
 
-function save() {
+function save(text) {
   try {
-    storage().setItem(STORAGE_KEY, JSON.stringify(state));
+    storage().setItem(STORAGE_KEY, text);
+    lastStored = text;
     storageStatus = { ok: true, message: 'Saved on this device' };
   } catch (error) {
     storageStatus = { ok: false, message: `Could not save on this device: ${error.message} Export a backup before leaving.` };
@@ -200,13 +207,29 @@ function save() {
 }
 
 function commit(nextState) {
+  const serialized = JSON.stringify(nextState);
+  if (new TextEncoder().encode(serialized).length > MAX_IMPORT_LENGTH) fail('Workspace is full. Export a backup and remove unused records before adding more.');
   state = freeze(nextState);
-  save();
+  save(serialized);
   for (const listener of [...listeners]) {
     try { listener(state); } catch (error) { console.error('Cadence subscriber failed:', error); }
   }
   return state;
 }
+
+// Honor a newer copy written by another tab (including a deep link from the browser extension).
+// Keep malformed external writes untouched and keep unsaved in-memory work available for export.
+function refreshFromStorage(notify = false) {
+  if (!storageStatus.ok) return;
+  try {
+    const saved = storage().getItem(STORAGE_KEY);
+    if (saved === null || saved === lastStored || saved.length > MAX_IMPORT_LENGTH) return;
+    const fresh = validateState(JSON.parse(saved));
+    state = freeze(fresh); lastStored = saved;
+    if (notify) for (const listener of [...listeners]) listener(state);
+  } catch { /* Invalid or unavailable storage cannot replace the in-memory copy. */ }
+}
+globalThis.addEventListener?.('storage', event => { if (event.key === STORAGE_KEY) refreshFromStorage(true); });
 
 /** Stable, read-only snapshot. Call update() to edit it. */
 export function getState() { return state; }
@@ -214,6 +237,7 @@ export function getState() { return state; }
 /** Edits are transactional: invalid changes do not affect state or saved data. */
 export function update(mutator) {
   if (typeof mutator !== 'function') fail('An update callback is required.');
+  refreshFromStorage();
   const draft = clone(state);
   mutator(draft);
   const count = draft.settings?.levelCount;
@@ -237,7 +261,10 @@ export function subscribe(listener) {
 }
 
 export function getStorageStatus() { return { ...storageStatus }; }
-export function exportData() { return JSON.stringify(state, null, 2); }
+export function exportData() {
+  const pretty = JSON.stringify(state, null, 2);
+  return new TextEncoder().encode(pretty).length <= MAX_IMPORT_LENGTH ? pretty : JSON.stringify(state);
+}
 
 /** Strict backup replacement; parsing and all validation complete before any mutation. */
 export function importData(text) {

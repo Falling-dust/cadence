@@ -1,11 +1,14 @@
 {
   "name": "cadence",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.js",
+    "test:connections": "node scripts/focus-connections-test.mjs",
+    "test:portable": "node scripts/focus-portable-test.mjs",
+    "test:focus": "node scripts/focus-browser-test.mjs",
     "test:browser": "node scripts/browser-test.mjs",
     "test:language": "node scripts/language-browser-test.mjs",
     "test:appearance": "node scripts/appearance-browser-test.mjs",

@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Cadence · Browser time",
+  "version": "1.0.0",
+  "description": "Opt-in time suggestions for domains you choose. Records stay on this device.",
+  "permissions": [
+    "storage",
+    "idle",
+    "alarms",
+    "activeTab"
+  ],
+  "optional_permissions": [
+    "tabs"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Cadence · Browser time"
+  }
+}

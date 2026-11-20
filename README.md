@@ -18,7 +18,7 @@ Open **http://127.0.0.1:4175**. No `npm install` is needed. The preview server l
 
 - **Priority map:** choose your mood and current string frequency, capture Business or Matter items, and drag items onto a coordinate map. Urgency increases to the right; importance increases upward. Placed items remain in the library with a dimmed appearance. Their copies on the map remain bright. You can reposition them, edit them, and mark them complete.
 - **Mood & strings:** organize Matter items on a musical staff. The lowest level is at the bottom and higher levels appear above it. You define what the levels mean; they are not assigned a psychological or energy meaning. Matter items are shared with the priority module, so edits stay synchronized. Your selected frequency helps identify matching activities.
-- **Focus timer:** start and stop a timer with a linked item or your own description, review completed sessions on a local weekly calendar, and export time entries to an `.ics` calendar file. A running timer survives a page reload. Live Toggl integration and external calendar synchronization are future work.
+- **[Focus timer](FOCUS.md):** track and edit time, plan projects and weekly capacity, compare estimates with actuals, and export reports, quotes or a client invoice. The optional browser extension, MCP companion, offline app and file exchange support personal workflows across devices.
 - **[Checklist](https://cadence-priority-and-mood.avidpoppy3.chatgpt.site/#checklist):** add a Daily routine or a One-time activity, then click its checkbox or title to mark it done. Click again to reopen it. Each group folds independently and shows how many activities are complete even when closed.
 
 Dragging has a form-based alternative for keyboard and touch users. Sample items make the initial layout easier to explore; they can be edited or removed.
@@ -59,7 +59,7 @@ Save a custom color with a name in **My saved colors** to reuse it on other item
 
 ## Data and backups
 
-Data is saved in this browser's local storage under `cadence.v1`. It is specific to the browser profile and site address. Hosting the application does **not** make your task data synchronize between devices. Clearing site data, changing browsers, or moving between the local and hosted URLs will produce a separate workspace.
+By default, data is saved in this browser's local storage under `cadence.v1`. It is specific to the browser profile and site address. Hosting the application does **not** make your data synchronize automatically. Focus has an optional user-connected file for exchanging Module 3 data. Clearing site data, changing browsers, or moving between the local and hosted URLs will produce a separate workspace.
 
 Use **Export** to download a JSON backup. **Import** validates the backup and replaces the current workspace after confirmation; export first if you want to keep both. Invalid input leaves your current data unchanged. Keep backups somewhere you trust because they contain your item text and session history. Storage failures are reported in the app.
 
@@ -79,7 +79,11 @@ dist/appearance.css Opacity, map sizing, and saved palette controls
 dist/layout.js      Keep resized cards inside map bounds
 dist/snapshots.js   Local PNG and SVG board snapshot export
 dist/store.js       Shared state, validation, persistence, imports and exports
-dist/focus.js       Timer, session calendar, and calendar export
+dist/focus.js       Tracking, session calendar and Focus navigation
+dist/focus-*.js     Planning, reports, import/export, file sync, and reminders
+dist/companions/    Local Node MCP companion and packaged desktop browser extension
+companions/browser/ Reviewable browser extension source
+dist/sw.js          Offline app shell
 dist/focus.css      Focus module styles
 dist/checklist.js   Activity editor, collapsible groups, and daily rollover
 dist/checklist.css  Checklist layout, checkboxes, and small-screen navigation
@@ -105,5 +109,7 @@ Run `npm run test:language` against the same local server to verify both languag
 Run `npm run test:appearance` to verify live appearance previews, saved color reuse, opacity and map sizing, legacy backups, snapshot exports, and readable controls on narrow screens.
 
 Run `npm run test:checklist` to exercise checking and reopening activities, local midnight and wake from sleep, folding, edits, backup replacement, keyboard controls, and the bilingual mobile layout.
+
+Run `npm run test:focus`, `npm run test:connections`, and `npm run test:portable` for the full planning-to-invoice workflow, calendar feeds and reminders, installation, offline tracking, and file conflict handling. Rebuild the downloadable extension after changes with `python scripts/build-companions.py`.
 
 The `.openai/hosting.json` manifest describes the static Site deployment. The files in `dist/` can also be served by any conventional static web host.

@@ -1,0 +1,55 @@
+.focus-reports { display:grid; gap:18px; }
+.fr-heading,.fr-panel-heading,.fr-actions,.fr-pager { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.fr-heading,.fr-panel-heading { justify-content:space-between; }
+.fr-heading h2 { font:400 1.85rem/1.2 Georgia,serif; margin:0; }
+.fr-heading p,.fr-panel-heading p,.fr-foot,.fr-empty,.fr-insight,.fr-invoice-hint { font-size:1rem; line-height:1.5; color:#536459; margin:.5rem 0 0; }
+.fr-actions { gap:8px; }
+.fr-filterbar { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr)); align-items:end; gap:12px; padding:16px; background:#eff3eb; border:1px solid var(--border); border-radius:14px; }
+.fr-field { display:grid; gap:6px; min-width:0; }
+.fr-field>span,.fr-stat>span { font-size:.875rem; font-weight:650; color:#4a6050; }
+.fr-field select,.fr-field input { min-width:0; width:100%; min-height:44px; font:inherit; font-size:1rem; padding:8px; color:var(--ink); border:1px solid #cdd6cc; background:#fffefa; border-radius:8px; }
+.fr-reset { min-height:44px; font-size:.875rem; text-decoration:underline; text-underline-offset:3px; color:#32563e; }
+.fr-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.fr-stat { background:var(--paper); border:1px solid var(--border); border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:7px; min-width:0; overflow-wrap:anywhere; }
+.fr-stat strong { color:var(--ink); font-size:clamp(1.2rem,2vw,1.65rem); font-variant-numeric:tabular-nums; line-height:1.25; }
+.fr-stat small,.fr-table small { font-size:.8125rem; color:#56665b; line-height:1.45; font-weight:400; }
+.fr-panel,.fr-empty { padding:20px; border-radius:16px; border:1px solid var(--border); background:var(--paper); min-width:0; }
+.fr-panel-heading { align-items:end; margin-bottom:15px; }
+.fr-panel h3 { font-size:1.2rem; font-weight:650; margin:0; }
+.fr-panel-heading .fr-field { min-width:130px; }
+.fr-table-scroll { overflow-x:auto; }
+.fr-table { width:100%; border-collapse:collapse; text-align:start; }
+.fr-table td,.fr-table th { text-align:start; vertical-align:top; padding:11px 12px; line-height:1.5; border-bottom:1px solid var(--border); font-size:.9375rem; font-weight:450; }
+.fr-table thead th { padding-block:8px; color:#4b5d50; font-size:.875rem; font-weight:650; background:#f2f4ed; }
+.fr-table tbody th { overflow-wrap:anywhere; font-weight:600; }
+.fr-table td:not(:first-child) { font-variant-numeric:tabular-nums; }
+.fr-table small { display:block; overflow-wrap:anywhere; }
+.fr-insight,.fr-invoice-stat { padding:11px 14px; background:#eff3eb; border-radius:8px; color:#385b44; }
+.fr-insight { margin-top:14px; }
+.fr-warning { margin:0; color:#7d4530; font-weight:600; }
+.fr-pager { justify-content:end; margin-top:12px; }
+.fr-foot { margin:0; }
+.fr-invoice-hint,.fr-invoice-stat { margin:0 0 14px; }
+.fr-invoice-stat { font-size:1rem; font-weight:600; }
+.fr-form-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.fr-form-pair input { min-width:0; }
+.fr-invoice-preview { max-height:55vh; overflow:auto; border:1px solid var(--border); background:#fff; }
+dialog:has(.fr-invoice-preview) { width:min(850px,calc(100% - 24px)); }
+.fr-doc-actions { flex-wrap:wrap; }
+#fr-print-sheet { display:none; }
+@media (max-width:820px) { .fr-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:600px) {
+  .fr-heading,.fr-panel-heading { align-items:start; }
+  .fr-filterbar { grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px; }
+  .fr-cards { gap:8px; } .fr-stat,.fr-panel { padding:12px; }
+  .fr-table th,.fr-table td { padding:8px; }
+  .fr-table { min-width:510px; } .fr-detail { min-width:390px; }
+  .fr-form-pair { grid-template-columns:minmax(0,1fr); gap:0; }
+  .fr-actions .button { padding:9px 12px; }
+}
+@media print {
+  body.fr-printing { background:#fff!important; margin:0; }
+  body.fr-printing > :not(#fr-print-sheet) { display:none!important; }
+  body.fr-printing #fr-print-sheet { display:block!important; }
+  body.fr-printing dialog::backdrop { display:none!important; background:none!important; }
+}

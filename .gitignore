@@ -2,3 +2,4 @@ node_modules/
 artifacts/
 *.zip
 .openai/credentials*
+!dist/companions/cadence-browser.zip
