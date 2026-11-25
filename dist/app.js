@@ -5,6 +5,7 @@ import { ITEM_PALETTE, itemColors, itemAppearanceStyle } from './colors.js';
 import { downloadSnapshot } from './snapshots.js';
 import { t, getLanguage, setLanguage, getLocale, moodLabel } from './i18n.js';
 import { layoutMapCards } from './layout.js';
+import { createMapPreview, mapPoint } from './map-preview.js';
 import { renderChecklist, bindChecklist } from './checklist.js';
 
 const app = document.querySelector('#app');
@@ -100,7 +101,7 @@ function mapCard(item) {
 }
 function priorityBoard(state) {
   const items = visibleItems(state).filter(i => i.priority);
-  return `<section class="board-panel"><div class="board-heading"><div><div class="section-label">${t("THE BIG PICTURE", "一览全局")}</div><h2>${t("A little perspective.", "换个角度看全局。")}</h2></div><div class="board-tools"><button class="button secondary snapshot-button" data-action="snapshot" data-testid="priority-snapshot">${icon('download')} ${t("Snapshot", "快照")}</button><button class="text-button" data-action="guide">${icon('info')} ${t("How it works", "使用方法")}</button></div></div><div class="matrix-wrap"><div class="axis-label axis-y">${t("IMPORTANCE", "重要性")} ${icon('arrow')}</div><div class="matrix" data-testid="priority-board" aria-label="${t("Priority coordinate map, importance increases upward, urgency increases rightward", "优先级坐标图，越往上越重要，越往右越紧急")}"><div class="quadrant q-plan"><span class="quadrant-number">02</span><span>${t("Plan with care", "从容规划")}</span><small>${t("Important, less urgent", "重要，不太紧急")}</small></div><div class="quadrant q-do"><span class="quadrant-number">01</span><span>${t("Make it happen", "立即行动")}</span><small>${t("Important & urgent", "重要且紧急")}</small></div><div class="quadrant q-later"><span class="quadrant-number">04</span><span>${t("Leave some space", "留些空间")}</span><small>${t("Less important, less urgent", "不太重要，也不太紧急")}</small></div><div class="quadrant q-quick"><span class="quadrant-number">03</span><span>${t("Keep it simple", "简单处理")}</span><small>${t("Urgent, less important", "紧急，不太重要")}</small></div><div class="crosshair"></div>${items.map(mapCard).join('')}${!items.length ? '<div class="map-empty">' + icon('plus') + `<strong>${t("Give your thoughts a place.", "为想法找到位置。")}</strong><span>${t("Drag an item here, or open one to set its coordinates.", "将事项拖到这里，或打开事项设置坐标。")}</span></div>` : ''}</div><div class="axis-label axis-x"><span>${t("LESS URGENT", "较不紧急")}</span><strong>${t("URGENCY", "紧急性")} ${icon('arrow')}</strong><span>${t("MORE URGENT", "更加紧急")}</span></div></div><div class="board-footer"><div class="legend"><span><i class="dot business-dot"></i>${t("Business", "事务")}</span><span><i class="dot matter-dot"></i>${t("Matter", "生活")}</span></div><span>${icon('grip')} ${t("Drag to find the right place", "拖动，找到合适的位置")}</span></div></section>`;
+  return `<section class="board-panel"><div class="board-heading"><div><div class="section-label">${t("THE BIG PICTURE", "一览全局")}</div><h2>${t("A little perspective.", "换个角度看全局。")}</h2></div><div class="board-tools"><button class="button secondary snapshot-button" data-action="snapshot" data-testid="priority-snapshot">${icon('download')} ${t("Snapshot", "快照")}</button><button class="text-button" data-action="guide">${icon('info')} ${t("How it works", "使用方法")}</button></div></div><div class="matrix-wrap"><div class="axis-label axis-y">${t("IMPORTANCE", "重要性")} ${icon('arrow')}</div><div class="matrix" data-testid="priority-board" aria-label="${t("Priority coordinate map, importance increases upward, urgency increases rightward", "优先级坐标图，越往上越重要，越往右越紧急")}"><div class="quadrant q-plan"><span class="quadrant-number">02</span><span>${t("Plan with care", "从容规划")}</span><small>${t("Important, less urgent", "重要，不太紧急")}</small></div><div class="quadrant q-do"><span class="quadrant-number">01</span><span>${t("Make it happen", "立即行动")}</span><small>${t("Important & urgent", "重要且紧急")}</small></div><div class="quadrant q-later"><span class="quadrant-number">04</span><span>${t("Leave some space", "留些空间")}</span><small>${t("Less important, less urgent", "不太重要，也不太紧急")}</small></div><div class="quadrant q-quick"><span class="quadrant-number">03</span><span>${t("Keep it simple", "简单处理")}</span><small>${t("Urgent, less important", "紧急，不太重要")}</small></div><div class="crosshair"></div>${items.map(mapCard).join('')}${!items.length ? '<div class="map-empty">' + icon('plus') + `<strong>${t("Give your thoughts a place.", "为想法找到位置。")}</strong><span>${t("Drag an item here, or open one to set its coordinates.", "将事项拖到这里，或打开事项设置坐标。")}</span></div>` : ''}</div><div class="axis-label axis-x"><span>${t("LESS URGENT", "较不紧急")}</span><strong>${t("URGENCY", "紧急性")} ${icon('arrow')}</strong><span>${t("MORE URGENT", "更加紧急")}</span></div></div><div class="board-footer"><div class="legend"><span><i class="dot business-dot"></i>${t("Business", "事务")}</span><span><i class="dot matter-dot"></i>${t("Matter", "生活")}</span></div><span>${icon('grip')} ${t("Drag to preview · Release to place", "拖动预览 · 松开放置")}</span></div></section>`;
 }
 function scoreBoard(state) {
   const items = visibleItems(state).filter(i => !matchingOnly || i.level === state.mood.level);
@@ -111,6 +112,7 @@ function formatHeadingDate(date) {
   return new Intl.DateTimeFormat(getLocale(), { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
 }
 function render() {
+  if (drag) endDrag({type:'cancel'});
   cleanupView?.(); cleanupView = null;
   const state = getState();
   const descriptions = { priority: [t("A little clarity. A little calm.", "多一点清晰，多一点从容。"), t("Make room for what matters.", "为重要的事留出空间。"), t("Bring your priorities into focus, at your own pace.", "按自己的节奏，理清轻重缓急。")], strings: [t("LESS PRESSURE. MORE HARMONY.", "少一点压力，多一点和谐。"), t("Move to your own rhythm.", "跟随自己的节奏。"), t("Let your mood meet the things you want to do.", "让心情遇见你想做的事。")], focus: [t("ONE THING AT A TIME.", "一次专注一件事。"), t("Give your time a little intention.", "让时间花得更有心意。"), t("Plan your work, track your hours, and turn them into client reports.", "规划工作、记录工时，并为客户生成报告。")], checklist: [t("DAILY & ONE-TIME", "每日与一次性活动"), t("Your checklist.", "我的行动清单"), t("Keep track of daily routines and things you only need to do once.", "记下每天的习惯和只需做一次的事，完成一项就勾选一项。")] };
@@ -278,6 +280,32 @@ function confirmDialog(title, description, action, onConfirm) {
   modal.querySelector('#confirm-action').addEventListener('click', () => { try { onConfirm(); modal.close(); } catch (error) { toast(t(error.message, "无法完成操作。请检查备份文件的数据是否有效，当前数据未被替换。")); } });
 }
 
+
+function placeOnMap(id, position) {
+  const same = (a,b) => a?.x === b?.x && a?.y === b?.y;
+  const current = getState().items.find(i => i.id === id);
+  if (!current || same(current.priority,position)) return;
+  let previous;
+  update(s => {
+    const item = s.items.find(i => i.id === id);
+    if (!item) return;
+    previous = item.priority; item.priority = position;
+  });
+  if (previous === undefined || same(previous,position)) return;
+  const message = t('Urgency {x} · Importance {y}', '紧急性 {x} · 重要性 {y}', position);
+  toast(message, {actionLabel:t('Undo','撤销'), duration:9000, onAction:() => {
+    let restored = false;
+    update(s => {
+      const item = s.items.find(i => i.id === id);
+      if (item && same(item.priority,position)) { item.priority = previous; restored = true; }
+    });
+    toast(restored
+      ? previous ? t('Previous map position restored.','已恢复原来的地图位置。') : t('Placement undone. The item is still in your collection.','已撤销放置。事项仍在收藏中。')
+      : t('The item changed; its current position was kept.','事项已变更，保留了当前的位置。'));
+    if (restored) app.querySelector(`.${previous?'map':'library'}-card[data-item-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+  }});
+}
+
 function removeFromMap(id) {
   const item = getState().items.find(entry => entry.id === id);
   if (!item?.priority) return;
@@ -355,7 +383,7 @@ function levelsDialog() {
 
 function download(name, text, type) { const url = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function settingsDialog() {
-  openDialog(`${dialogHeading(t("MAKE YOURSELF AT HOME", "让这里更适合你"), t("Your workspace.", "你的工作空间。"))}<div class="settings-section"><h3>${t("Your frequency scale", "你的频率刻度")}</h3><p>${t("Define your own levels and what each one means.", "自定义等级数量及每个等级的含义。")}</p><button class="button secondary" id="open-levels">${icon('strings')} ${t("Edit frequency levels", "编辑频率等级")}</button></div><div class="settings-section"><h3>${t("Keep your work close", "好好保存你的内容")}</h3><p>${t("Data is saved in this browser on this device. Export a backup to move it elsewhere or keep a copy. Hosted and local versions have separate storage.", "数据保存在此设备的浏览器中。导出备份可以迁移数据或保留副本。在线版本和本地版本使用独立的存储空间。")}</p><div class="settings-buttons"><button class="button secondary" id="export-data">${icon('download')} ${t("Export backup", "导出备份")}</button><button class="button secondary" id="import-data">${icon('upload')} ${t("Import backup", "导入备份")}</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden></div><div class="settings-section"><h3>${t("A fresh page", "开启新的一页")}</h3><p>${t("The first visit includes example items to explore. Start an empty workspace when you’re ready.", "首次访问时提供示例事项供你探索。准备好后，可以开始使用空白工作空间。")}</p><button class="button secondary" id="clear-data">${t("Start with a blank workspace", "开始使用空白工作空间")}</button></div><div class="settings-bottom"><span>Cadence · v1.6</span><button class="text-button" data-close>${t("Done", "完成")} ${icon('check')}</button></div>`);
+  openDialog(`${dialogHeading(t("MAKE YOURSELF AT HOME", "让这里更适合你"), t("Your workspace.", "你的工作空间。"))}<div class="settings-section"><h3>${t("Your frequency scale", "你的频率刻度")}</h3><p>${t("Define your own levels and what each one means.", "自定义等级数量及每个等级的含义。")}</p><button class="button secondary" id="open-levels">${icon('strings')} ${t("Edit frequency levels", "编辑频率等级")}</button></div><div class="settings-section"><h3>${t("Keep your work close", "好好保存你的内容")}</h3><p>${t("Data is saved in this browser on this device. Export a backup to move it elsewhere or keep a copy. Hosted and local versions have separate storage.", "数据保存在此设备的浏览器中。导出备份可以迁移数据或保留副本。在线版本和本地版本使用独立的存储空间。")}</p><div class="settings-buttons"><button class="button secondary" id="export-data">${icon('download')} ${t("Export backup", "导出备份")}</button><button class="button secondary" id="import-data">${icon('upload')} ${t("Import backup", "导入备份")}</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden></div><div class="settings-section"><h3>${t("A fresh page", "开启新的一页")}</h3><p>${t("The first visit includes example items to explore. Start an empty workspace when you’re ready.", "首次访问时提供示例事项供你探索。准备好后，可以开始使用空白工作空间。")}</p><button class="button secondary" id="clear-data">${t("Start with a blank workspace", "开始使用空白工作空间")}</button></div><div class="settings-bottom"><span>Cadence · v1.6.1</span><button class="text-button" data-close>${t("Done", "完成")} ${icon('check')}</button></div>`);
   modal.querySelector('#open-levels').addEventListener('click', levelsDialog);
   modal.querySelector('#export-data').addEventListener('click', () => { download(`cadence-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData(), 'application/json'); toast(t("Backup exported.", "备份已导出。")); });
   modal.querySelector('#import-data').addEventListener('click', () => modal.querySelector('#backup-file').click());
@@ -364,7 +392,7 @@ function settingsDialog() {
 }
 
 function guideDialog() {
-  openDialog(`${dialogHeading(t("A SMALL GUIDE", "使用小指南"), t("Find a place for each thought.", "为每个想法找到位置。"))}<div class="guide-steps"><p><b>${t("1. Collect.", "1. 收集。")}</b> ${t("Add Business items for work and responsibilities, or Matters for personal activities. Matters also appear in Mood & strings.", "工作和责任归入“事务”，个人活动归入“生活”。生活事项也会出现在“心情与弦频”中。")}</p><p><b>${t("2. Place.", "2. 放置。")}</b> ${t("Drag a card onto the map. Up means more important; right means more urgent. The original stays in your collection and becomes dim.", "将卡片拖入地图。越往上越重要，越往右越紧急。原事项保留在收藏中，并变暗显示。")}</p><p><b>${t("3. Adjust.", "3. 调整。")}</b> ${t("Drag again to move it. Use the × on a map card, or drag it back to the collection, to remove only its placement. Undo restores it. Open a card to edit or complete it; Delete everywhere removes the entire item. Keyboard users can open a card to set exact coordinates or use arrow keys to move a focused board card.", "再次拖动可调整位置。点击地图卡片上的 ×，或将卡片拖回收藏，只会移除地图位置；“撤销”可恢复位置。打开卡片可编辑或标为完成；“从所有位置删除”会删除整个事项。键盘用户可以打开卡片设置精确坐标，或使用方向键移动当前聚焦的面板卡片。")}</p><p><b>${t("4. Keep a snapshot.", "4. 保存快照。")}</b> ${t("Use Snapshot above either board to download a PNG or SVG image. The current filters apply; the composition includes every level, including rows below the scroll area.", "点击任一面板上方的“快照”，下载 PNG 或 SVG 图片。快照使用当前筛选条件；乐谱快照包含所有等级，包括滚动区域外的行。")}</p><p><b>${t("5. Find your rhythm.", "5. 找到节奏。")}</b> ${t("Set your mood and frequency, then explore matching Matters on the score. Every frequency level has the meaning you give it.", "设置心情和频率，再到乐谱中探索相合的生活事项。每个频率等级的含义都由你赋予。")}</p></div><div class="dialog-actions"><span class="field-hint">${t("Includes example items to help you explore.", "内含示例事项，方便你探索。")}</span><button class="button primary" data-close>${t("Got it", "知道了")} ${icon('check')}</button></div>`);
+  openDialog(`${dialogHeading(t("A SMALL GUIDE", "使用小指南"), t("Find a place for each thought.", "为每个想法找到位置。"))}<div class="guide-steps"><p><b>${t("1. Collect.", "1. 收集。")}</b> ${t("Add Business items for work and responsibilities, or Matters for personal activities. Matters also appear in Mood & strings.", "工作和责任归入“事务”，个人活动归入“生活”。生活事项也会出现在“心情与弦频”中。")}</p><p><b>${t("2. Place.", "2. 放置。")}</b> ${t("Drag a card onto the map. The guides show urgency to the right and importance upward as you drag. Release to place, or press Escape to cancel. The original stays in your collection and becomes dim.", "将卡片拖入地图。拖动时，辅助线会实时显示坐标：越往上越重要，越往右越紧急。松开放置，按 Esc 取消。原事项保留在收藏中，并变暗显示。")}</p><p><b>${t("3. Adjust.", "3. 调整。")}</b> ${t("Drag again to move it. Undo restores the previous position. Use the × on a map card, or drag it back to the collection, to remove only its placement. Undo restores it. Open a card to edit or complete it; Delete everywhere removes the entire item. Keyboard users can open a card to set exact coordinates or use arrow keys to move a focused board card.", "再次拖动可调整位置，点击“撤销”可恢复原位。点击地图卡片上的 ×，或将卡片拖回收藏，只会移除地图位置；“撤销”可恢复位置。打开卡片可编辑或标为完成；“从所有位置删除”会删除整个事项。键盘用户可以打开卡片设置精确坐标，或使用方向键移动当前聚焦的面板卡片。")}</p><p><b>${t("4. Keep a snapshot.", "4. 保存快照。")}</b> ${t("Use Snapshot above either board to download a PNG or SVG image. The current filters apply; the composition includes every level, including rows below the scroll area.", "点击任一面板上方的“快照”，下载 PNG 或 SVG 图片。快照使用当前筛选条件；乐谱快照包含所有等级，包括滚动区域外的行。")}</p><p><b>${t("5. Find your rhythm.", "5. 找到节奏。")}</b> ${t("Set your mood and frequency, then explore matching Matters on the score. Every frequency level has the meaning you give it.", "设置心情和频率，再到乐谱中探索相合的生活事项。每个频率等级的含义都由你赋予。")}</p></div><div class="dialog-actions"><span class="field-hint">${t("Includes example items to help you explore.", "内含示例事项，方便你探索。")}</span><button class="button primary" data-close>${t("Got it", "知道了")} ${icon('check')}</button></div>`);
 }
 
 app.addEventListener('click', e => {
@@ -403,44 +431,135 @@ window.addEventListener('hashchange', () => {
 modal.addEventListener('click', e => { if (e.target === modal) { const r = modal.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) modal.close(); } });
 
 // Pointer events support mouse, pen, and touch without a separate mobile drag path.
+
 let drag = null;
+function dragTarget(current, x, y) {
+  const selector = view === 'priority'
+    ? (current.location === 'map' ? '.matrix, [data-drop-collection]' : '.matrix') : '.score-lane';
+  return document.elementFromPoint(x, y)?.closest(selector) ?? null;
+}
+
+function showDestination(current, x, y) {
+  const target = dragTarget(current, x, y);
+  if (target !== current.target) {
+    current.target?.classList.remove('drop-active');
+    current.preview?.clear(); current.preview = null;
+    current.target = target;
+    target?.classList.add('drop-active');
+    if (target?.matches('.matrix')) current.preview = createMapPreview(target, current.item, mapCard);
+  }
+  if (current.preview) current.preview.move(x, y);
+  current.ghost.hidden = !!current.preview;
+  if (!current.preview) {
+    current.ghost.style.left = (x + 12) + 'px';
+    current.ghost.style.top = (y + 12) + 'px';
+  }
+}
+
+// On stacked phone layouts a thumb can reach the map below the collection
+// by holding near the viewport edge. Re-hit-test when content moves under it.
+function edgeSpeed(current) {
+  if (view !== 'priority' || current.pointerType !== 'touch') return 0;
+  const zone = Math.min(52, innerHeight / 9), y = current.clientY;
+  return y < zone ? -Math.ceil(10 * Math.min(1, (zone-y)/zone))
+    : y > innerHeight-zone ? Math.ceil(10 * Math.min(1, (y-innerHeight+zone)/zone)) : 0;
+}
+function scheduleEdgeScroll(current) {
+  if (current.frame || !edgeSpeed(current)) return;
+  current.frame = requestAnimationFrame(() => {
+    current.frame = null;
+    if (drag !== current) return;
+    const speed = edgeSpeed(current), previous = window.scrollY;
+    if (!speed) return;
+    window.scrollBy({ top:speed, behavior:'instant' });
+    if (window.scrollY === previous) return;
+    showDestination(current, current.clientX, current.clientY);
+    scheduleEdgeScroll(current);
+  });
+}
+
 app.addEventListener('pointerdown', e => {
   const card = e.target.closest('[data-drag-id]');
-  if (!card || e.button !== 0) return;
-  drag = { id: card.dataset.dragId, location: card.dataset.location, card, x: e.clientX, y: e.clientY, pointerId: e.pointerId, ghost: null };
+  if (drag || !card || e.button !== 0 || !e.isPrimary) return;
+  const item = getState().items.find(i => i.id === card.dataset.dragId);
+  if (!item) return;
+  drag = { id:item.id, item, location:card.dataset.location, card, x:e.clientX, y:e.clientY,
+    pointerId:e.pointerId, pointerType:e.pointerType, target:null, ghost:null, preview:null, frame:null };
 });
 window.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pointerId) return;
   if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
-  if (!drag.ghost) { drag.ghost = document.createElement('div'); drag.ghost.className = 'drag-ghost'; drag.ghost.textContent = getState().items.find(i => i.id === drag.id)?.title || ''; document.body.append(drag.ghost); document.body.classList.add('dragging'); document.body.classList.toggle('dragging-from-map', view === 'priority' && drag.location === 'map'); drag.card.classList.add('drag-origin'); }
-  e.preventDefault(); drag.ghost.style.left = `${e.clientX + 12}px`; drag.ghost.style.top = `${e.clientY + 12}px`;
-  document.querySelectorAll('.drop-active').forEach(el => el.classList.remove('drop-active'));
-  document.elementFromPoint(e.clientX, e.clientY)?.closest(view === 'priority' ? (drag.location === 'map' ? '.matrix, [data-drop-collection]' : '.matrix') : '.score-lane')?.classList.add('drop-active');
-}, { passive: false });
+  if (!drag.ghost) {
+    drag.ghost = document.createElement('div');
+    drag.ghost.className = 'drag-ghost';
+    drag.ghost.textContent = drag.item.title;
+    drag.ghost.setAttribute('aria-hidden','true');
+    document.body.append(drag.ghost);
+    document.body.classList.add('dragging');
+    document.body.classList.toggle('dragging-from-map', view === 'priority' && drag.location === 'map');
+    drag.card.classList.add('drag-origin');
+    if (app.hasPointerCapture(e.pointerId) || e.buttons) app.setPointerCapture(e.pointerId);
+  }
+  e.preventDefault();
+  drag.clientX = e.clientX; drag.clientY = e.clientY;
+  showDestination(drag, e.clientX, e.clientY);
+  scheduleEdgeScroll(drag);
+}, { passive:false });
+
 function endDrag(e) {
   if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
   const current = drag; drag = null;
   if (!current.ghost) return;
-  current.ghost.remove(); current.card.classList.remove('drag-origin'); document.body.classList.remove('dragging', 'dragging-from-map'); document.querySelectorAll('.drop-active').forEach(el => el.classList.remove('drop-active'));
+  // Read the release point before removing the preview: a very tall card may
+  // have temporarily expanded the map, just as it will after saving.
+  const target = e.type === 'pointerup' ? dragTarget(current, e.clientX, e.clientY) : null;
+  const point = target?.matches('.matrix') ? mapPoint(target, e.clientX, e.clientY) : null;
+  current.preview?.clear();
+  current.target?.classList.remove('drop-active');
+  current.ghost.remove(); current.card.classList.remove('drag-origin');
+  document.body.classList.remove('dragging','dragging-from-map');
+  if (current.frame) cancelAnimationFrame(current.frame);
+  if (app.hasPointerCapture(current.pointerId)) app.releasePointerCapture(current.pointerId);
   ignoreClickUntil = Date.now() + 250;
-  if (e.type !== 'pointerup') return;
-  const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(view === 'priority' ? (current.location === 'map' ? '.matrix, [data-drop-collection]' : '.matrix') : '.score-lane');
   if (!target) return;
   if (target.hasAttribute('data-drop-collection')) { removeFromMap(current.id); return; }
-  const r = target.getBoundingClientRect();
-  const x = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100));
-  update(s => { const item = s.items.find(i => i.id === current.id); if (!item) return; if (view === 'priority') item.priority = { x: Math.round(x), y: Math.round(Math.max(0, Math.min(100, 100 - (e.clientY - r.top) / r.height * 100))) }; else if (item.kind === 'matter') { item.level = Number(target.dataset.level); item.scoreX = Math.round(x); } });
-  toast(view === 'priority' ? t("Placed on your map. Your collection keeps its copy.", "已放入地图，收藏中的原事项仍然保留。") : t("A new place in your composition.", "已调整乐谱中的位置。"));
+  if (point) { placeOnMap(current.id, point); return; }
+  const rect = target.getBoundingClientRect();
+  const x = Math.round(Math.max(0, Math.min(100, (e.clientX - rect.left) / rect.width * 100)));
+  update(s => { const item = s.items.find(i => i.id === current.id); if (item?.kind === 'matter') { item.level = Number(target.dataset.level); item.scoreX = x; } });
+  toast(t('A new place in your composition.', '已调整乐谱中的位置。'));
 }
 window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
-window.addEventListener('blur', () => endDrag({ type: 'blur' }));
+app.addEventListener('lostpointercapture', e => { if (e.target === app) endDrag(e); });
+window.addEventListener('blur', () => endDrag({type:'blur'}));
+document.addEventListener('visibilitychange', () => { if (document.hidden) endDrag({type:'cancel'}); });
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && drag) { e.preventDefault(); endDrag({type:'cancel'}); }
+}, true);
+window.addEventListener('scroll', () => { if (drag?.ghost) showDestination(drag, drag.clientX, drag.clientY); }, {passive:true});
+
 app.addEventListener('keydown', e => {
   const card = e.target.closest('[data-location]');
   if (card?.dataset.location === 'map' && ['Delete', 'Backspace'].includes(e.key)) { e.preventDefault(); removeFromMap(card.dataset.itemId); return; }
   if (!card || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   e.preventDefault(); const id = card.dataset.itemId, location = card.dataset.location, step = e.shiftKey ? 10 : 2;
-  update(s => { const item = s.items.find(i => i.id === id); if (location === 'map' && item.priority) { if (e.key === 'ArrowRight') item.priority.x += step; if (e.key === 'ArrowLeft') item.priority.x -= step; if (e.key === 'ArrowUp') item.priority.y += step; if (e.key === 'ArrowDown') item.priority.y -= step; item.priority.x = Math.max(0, Math.min(100, item.priority.x)); item.priority.y = Math.max(0, Math.min(100, item.priority.y)); } else if (location === 'score') { if (e.key === 'ArrowRight') item.scoreX = Math.min(100, item.scoreX + step); if (e.key === 'ArrowLeft') item.scoreX = Math.max(0, item.scoreX - step); if (e.key === 'ArrowUp') item.level = Math.min(s.settings.levelCount, item.level + 1); if (e.key === 'ArrowDown') item.level = Math.max(1, item.level - 1); } });
+  if (location === 'map') {
+    const p = getState().items.find(i => i.id === id)?.priority;
+    if (!p) return;
+    const dx = e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0;
+    const dy = e.key === 'ArrowUp' ? step : e.key === 'ArrowDown' ? -step : 0;
+    placeOnMap(id, { x: Math.max(0,Math.min(100,p.x+dx)), y: Math.max(0,Math.min(100,p.y+dy)) });
+  } else {
+    update(s => {
+      const item = s.items.find(i => i.id === id);
+      if (location !== 'score' || !item) return;
+      if (e.key === 'ArrowRight') item.scoreX = Math.min(100,item.scoreX+step);
+      if (e.key === 'ArrowLeft') item.scoreX = Math.max(0,item.scoreX-step);
+      if (e.key === 'ArrowUp') item.level = Math.min(s.settings.levelCount,item.level+1);
+      if (e.key === 'ArrowDown') item.level = Math.max(1,item.level-1);
+    });
+  }
   app.querySelector(`[data-location="${location}"][data-item-id="${CSS.escape(id)}"]`)?.focus();
 });
 subscribe(render);

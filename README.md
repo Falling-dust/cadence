@@ -21,6 +21,8 @@ Open **http://127.0.0.1:4175**. No `npm install` is needed. The preview server l
 - **[Focus timer](FOCUS.md):** track and edit time, plan projects and weekly capacity, compare estimates with actuals, and export reports, quotes or a client invoice. The optional browser extension, MCP companion, offline app and file exchange support personal workflows across devices.
 - **[Checklist](https://cadence-priority-and-mood.avidpoppy3.chatgpt.site/#checklist):** add a Daily routine or a One-time activity, then click its checkbox or title to mark it done. Click again to reopen it. Each group folds independently and shows how many activities are complete even when closed.
 
+On the **Priority map**, drag a new or existing card to see its final size, crosshairs, and live urgency and importance (0–100). At an edge the card stays readable; the dot marks the coordinate. Release to place it, press **Esc** to cancel, or choose **Undo** after dropping. For fine adjustments, focus a mapped card and use the arrow keys (2 points) or **Shift + arrow** (10 points). On touchscreens, hold near the top or bottom of the window while dragging to scroll.
+
 Dragging has a form-based alternative for keyboard and touch users. Sample items make the initial layout easier to explore; they can be edited or removed.
 
 ## Using the checklist
@@ -103,6 +105,8 @@ npm test
 The state tests use Node's built-in test runner. Browser smoke tests additionally use Playwright and a local Chromium-compatible browser; `scripts/browser-test.mjs` documents the optional executable/package overrides. No remote service is required for ordinary app use.
 
 With the local server running, use `npm run test:browser` to exercise dragging, safe map removal and undo, shared items, colors, PNG/SVG snapshots, backups, timers, responsive layout, and readable text sizes. Screenshots and exported snapshot samples are saved in the ignored `artifacts/` folder.
+
+Run `npm run test:map` to verify live placement, Undo, cancellation, and scaled cards with mouse and touch.
 
 Run `npm run test:language` against the same local server to verify both languages, saved preferences, unchanged personal data, Chinese forms and exports, timer continuity, and the mobile language switch.
 

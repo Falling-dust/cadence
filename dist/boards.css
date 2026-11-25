@@ -39,3 +39,27 @@
 @media(max-width:700px){.board-heading{flex-wrap:wrap}.board-tools{justify-content:flex-start}}
 @media(max-width:600px){.map-entry{width:140px;left:clamp(74px,var(--x),calc(100% - 74px))}.map-placement-notice{flex-direction:column;align-items:flex-start}.item-delete-zone{align-items:flex-start;flex-direction:column;gap:8px}.item-delete-zone p{max-width:none}.item-delete-zone .button{padding-left:0}.toast.has-action{font-size:13px;gap:10px;padding:12px 14px}.snapshot-formats{grid-template-columns:1fr}.snapshot-button{font-size:14px;padding:10px 12px}}
 @media(max-width:380px){.map-entry{width:128px;left:clamp(67px,var(--x),calc(100% - 67px))}.map-entry .map-card-kind{padding-right:14px}.map-remove{width:26px;height:26px;min-height:26px;right:1px;top:1px}.map-remove .icon{width:15px;height:15px}}
+/* Only present while a card is being positioned. Leaves the map's data and hit targets alone. */
+.map-preview, .map-preview * { pointer-events: none !important; }
+.map-preview { position:absolute; inset:0; z-index:9; --guide:#426747; }
+.map-original-hidden, .has-map-preview .map-empty { visibility:hidden; }
+.map-guide-x, .map-guide-y { position:absolute; opacity:.8; }
+.map-guide-x { inset-block:0; left:var(--x); border-left:1px dashed var(--guide); }
+.map-guide-y { inset-inline:0; top:var(--y); border-top:1px dashed var(--guide); }
+.map-preview-card .map-card { outline:2px solid var(--guide); outline-offset:0; box-shadow:0 5px 14px #24423329; }
+.map-preview-card .map-remove { visibility:hidden; }
+.map-preview-point { position:absolute; left:clamp(5px,var(--x),calc(100% - 5px)); top:clamp(5px,var(--y),calc(100% - 5px)); transform:translate(-50%,-50%); z-index:3; width:10px; height:10px; border:2px solid white; border-radius:50%; background:#315b48; box-shadow:0 0 0 1px #315b48; }
+.map-preview-readout {
+  --card-y:clamp(var(--card-half),var(--y),calc(100% - var(--card-half)));
+  position:absolute; z-index:4; width:max-content; max-width:calc(100% - 12px);
+  left:clamp(var(--label-half),var(--x),calc(100% - var(--label-half)));
+  bottom:clamp(5px,calc(100% - var(--card-y) + var(--card-half) + 6px),calc(100% - 38px));
+  transform:translateX(-50%); display:flex; align-items:center; gap:9px;
+  padding:6px 10px; border:1px solid #fff; border-radius:8px; color:white; background:#315b48;
+  box-shadow:0 2px 6px #283e3426; font:500 .875rem/1.45 var(--sans); font-variant-numeric:tabular-nums;
+}
+.map-preview.label-below .map-preview-readout { bottom:auto; top:clamp(5px,calc(var(--card-y) + var(--card-half) + 6px),calc(100% - 38px)); }
+.map-preview-readout span { white-space:nowrap; }
+.map-preview-readout span + span { border-inline-start:1px solid #b7cbb9; padding-inline-start:9px; }
+.map-preview-readout b { font-weight:700; }
+@media(forced-colors:active) { .map-preview-point { background:Highlight; forced-color-adjust:none; } .map-preview-readout { border:1px solid CanvasText; } }
