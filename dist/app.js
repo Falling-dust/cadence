@@ -6,6 +6,8 @@ import { downloadSnapshot } from './snapshots.js';
 import { t, getLanguage, setLanguage, getLocale, moodLabel } from './i18n.js';
 import { layoutMapCards } from './layout.js';
 import { createMapPreview, mapPoint } from './map-preview.js';
+import { createScorePreview, layoutScoreLane, scorePosition } from './score-preview.js';
+import { dragScrollIntent, scrollDragStep } from './drag-scroll.js';
 import { renderChecklist, bindChecklist } from './checklist.js';
 
 const app = document.querySelector('#app');
@@ -103,15 +105,21 @@ function priorityBoard(state) {
   const items = visibleItems(state).filter(i => i.priority);
   return `<section class="board-panel"><div class="board-heading"><div><div class="section-label">${t("THE BIG PICTURE", "一览全局")}</div><h2>${t("A little perspective.", "换个角度看全局。")}</h2></div><div class="board-tools"><button class="button secondary snapshot-button" data-action="snapshot" data-testid="priority-snapshot">${icon('download')} ${t("Snapshot", "快照")}</button><button class="text-button" data-action="guide">${icon('info')} ${t("How it works", "使用方法")}</button></div></div><div class="matrix-wrap"><div class="axis-label axis-y">${t("IMPORTANCE", "重要性")} ${icon('arrow')}</div><div class="matrix" data-testid="priority-board" aria-label="${t("Priority coordinate map, importance increases upward, urgency increases rightward", "优先级坐标图，越往上越重要，越往右越紧急")}"><div class="quadrant q-plan"><span class="quadrant-number">02</span><span>${t("Plan with care", "从容规划")}</span><small>${t("Important, less urgent", "重要，不太紧急")}</small></div><div class="quadrant q-do"><span class="quadrant-number">01</span><span>${t("Make it happen", "立即行动")}</span><small>${t("Important & urgent", "重要且紧急")}</small></div><div class="quadrant q-later"><span class="quadrant-number">04</span><span>${t("Leave some space", "留些空间")}</span><small>${t("Less important, less urgent", "不太重要，也不太紧急")}</small></div><div class="quadrant q-quick"><span class="quadrant-number">03</span><span>${t("Keep it simple", "简单处理")}</span><small>${t("Urgent, less important", "紧急，不太重要")}</small></div><div class="crosshair"></div>${items.map(mapCard).join('')}${!items.length ? '<div class="map-empty">' + icon('plus') + `<strong>${t("Give your thoughts a place.", "为想法找到位置。")}</strong><span>${t("Drag an item here, or open one to set its coordinates.", "将事项拖到这里，或打开事项设置坐标。")}</span></div>` : ''}</div><div class="axis-label axis-x"><span>${t("LESS URGENT", "较不紧急")}</span><strong>${t("URGENCY", "紧急性")} ${icon('arrow')}</strong><span>${t("MORE URGENT", "更加紧急")}</span></div></div><div class="board-footer"><div class="legend"><span><i class="dot business-dot"></i>${t("Business", "事务")}</span><span><i class="dot matter-dot"></i>${t("Matter", "生活")}</span></div><span>${icon('grip')} ${t("Drag to preview · Release to place", "拖动预览 · 松开放置")}</span></div></section>`;
 }
+function scoreNote(i, levelCount) {
+  const level = i.level;
+  return `<button class="score-card appearance-card ${i.color ? 'has-custom-color' : ''} ${i.completed ? 'is-complete' : ''}" data-edit="${escape(i.id)}" data-item-id="${escape(i.id)}" data-drag-id="${escape(i.id)}" data-location="score" style="--x:${i.scoreX}%;${itemAppearanceStyle(i, 'score', levelCount - level + 1)}" aria-label="${escape(t("{title}, {level}. Enter to edit, arrow keys to move.", "{title}，{level}。按回车编辑，方向键移动。", { title: i.title, level: levelName(level) }))}"><span class="note-symbol">♪</span><span>${escape(i.title)}</span></button>`;
+}
+
 function scoreBoard(state) {
   const items = visibleItems(state).filter(i => !matchingOnly || i.level === state.mood.level);
   const levels = Array.from({ length: state.settings.levelCount }, (_, i) => state.settings.levelCount - i);
-  return `<section class="board-panel score-panel"><div class="board-heading"><div><div class="section-label">${t("YOUR OWN COMPOSITION", "谱写自己的乐章")}</div><h2>${t("Find your frequency.", "找到你的频率。")}</h2></div><div class="board-tools"><button class="button secondary snapshot-button" data-action="snapshot" data-testid="strings-snapshot">${icon('download')} ${t("Snapshot", "快照")}</button><button class="text-button" data-action="levels">${icon('settings')} ${t("Tune your levels", "调整频率等级")}</button></div></div><div class="score-toolbar"><span class="frequency-pill">${icon('spark')} ${escape(moodLabel(state.mood.label))} · ${t("Level {n}", "等级 {n}", { n: state.mood.level })}</span><label class="match-toggle"><input type="checkbox" id="match-only" ${matchingOnly ? 'checked' : ''}> ${t("My frequency only", "只显示我的频率")}</label></div><div class="score-scroll" data-testid="score-board">${levels.map(level => `<div class="score-row ${level === state.mood.level ? 'is-current' : ''}"><div class="score-level-label"><span class="level-number">${String(level).padStart(2, '0')}</span><div><strong>${t("String Frequency", "弦频")}</strong><span>${t("Level {n}", "等级 {n}", { n: level })}</span><small>${escape(state.settings.levelDescriptions[level - 1] || (level === state.mood.level ? t("Your current frequency", "你当前的频率") : t("Your own meaning", "由你赋予含义")))}</small></div></div><div class="score-lane" data-level="${level}" aria-label="${levelName(level)}"><div class="staff-lines"></div>${items.filter(i => i.level === level).map(i => `<button class="score-card appearance-card ${i.color ? 'has-custom-color' : ''} ${i.completed ? 'is-complete' : ''}" data-edit="${escape(i.id)}" data-item-id="${escape(i.id)}" data-drag-id="${escape(i.id)}" data-location="score" style="--x:${i.scoreX}%;${itemAppearanceStyle(i, 'score', state.settings.levelCount - level + 1)}" aria-label="${escape(t("{title}, {level}. Enter to edit, arrow keys to move.", "{title}，{level}。按回车编辑，方向键移动。", { title: i.title, level: levelName(level) }))}"><span class="note-symbol">♪</span><span>${escape(i.title)}</span></button>`).join('')}</div></div>`).join('')}</div><div class="board-footer"><span>${icon('strings')} ${t("Higher levels sit higher on the score.", "等级越高，在乐谱中的位置越高。")}</span><span>${t("Drag to rearrange · Your scale, your meaning", "拖动调整 · 你的刻度，由你定义")}</span></div></section>`;
+  return `<section class="board-panel score-panel"><div class="board-heading"><div><div class="section-label">${t("YOUR OWN COMPOSITION", "谱写自己的乐章")}</div><h2>${t("Find your frequency.", "找到你的频率。")}</h2></div><div class="board-tools"><button class="button secondary snapshot-button" data-action="snapshot" data-testid="strings-snapshot">${icon('download')} ${t("Snapshot", "快照")}</button><button class="text-button" data-action="levels">${icon('settings')} ${t("Tune your levels", "调整频率等级")}</button></div></div><div class="score-toolbar"><span class="frequency-pill">${icon('spark')} ${escape(moodLabel(state.mood.label))} · ${t("Level {n}", "等级 {n}", { n: state.mood.level })}</span><label class="match-toggle"><input type="checkbox" id="match-only" ${matchingOnly ? 'checked' : ''}> ${t("My frequency only", "只显示我的频率")}</label></div><div class="score-scroll" data-testid="score-board">${levels.map(level => `<div class="score-row ${level === state.mood.level ? 'is-current' : ''}"><div class="score-level-label"><span class="level-number">${String(level).padStart(2, '0')}</span><div><strong>${t("String Frequency", "弦频")}</strong><span>${t("Level {n}", "等级 {n}", { n: level })}</span><small>${escape(state.settings.levelDescriptions[level - 1] || (level === state.mood.level ? t("Your current frequency", "你当前的频率") : t("Your own meaning", "由你赋予含义")))}</small></div></div><div class="score-lane" data-level="${level}" aria-label="${levelName(level)}"><div class="staff-lines"></div>${items.filter(i => i.level === level).map(i => scoreNote(i, state.settings.levelCount)).join('')}</div></div>`).join('')}</div><div class="board-footer"><span>${icon('strings')} ${t("Higher levels sit higher on the score.", "等级越高，在乐谱中的位置越高。")}</span><span>${t("Drag to preview · Release to place", "拖动预览 · 松开放置")}</span></div></section>`;
 }
 function formatHeadingDate(date) {
   return new Intl.DateTimeFormat(getLocale(), { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
 }
 function render() {
+  const scoreScrollTop = app.querySelector('.score-scroll')?.scrollTop ?? 0;
   if (drag) endDrag({type:'cancel'});
   cleanupView?.(); cleanupView = null;
   const state = getState();
@@ -127,29 +135,15 @@ function render() {
   app.innerHTML = `${header(state)}<main><section class="page-heading"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="page-subtitle">${subtitle}</p></div><div class="page-heading-actions"><span class="today-label">${formatHeadingDate(new Date())}</span>${newButton}</div></section>${!status.ok ? `<div class="storage-warning" role="alert">${escape(t(status.message + " Export a backup from Settings to keep your work.", "无法读取或保存此设备上的数据。当前修改暂存在内存中；离开前请从设置中导出备份。"))}</div>` : ''}${content}<footer class="page-footer"><span><span class="mini-logo">〰</span> ${t("A little structure. More room to be you.", "一点条理，更多自在。")}</span><button class="text-button" data-action="settings">${t("Your data & preferences", "数据与偏好设置")} ${icon('arrow')}</button></footer></main>`;
   if (view === 'focus') cleanupView = bindFocus(focusCtx);
   if (view === 'checklist') cleanupView = bindChecklist({ root: app, modal, openDialog, dialogHeading, confirmDialog, icon, escape, toast, formatDate: formatHeadingDate });
-  if (view === 'strings') layoutScoreCards();
+  if (view === 'strings') {
+    layoutScoreCards();
+    app.querySelector('.score-scroll').scrollTop = scoreScrollTop;
+  }
   if (view === 'priority') layoutMapCards(app);
 }
 // Keep notes with the same position individually reachable, including narrow screens.
 function layoutScoreCards() {
-  app.querySelectorAll('.score-lane').forEach(lane => {
-    const origin = lane.getBoundingClientRect();
-    const rows = [];
-    lane.querySelectorAll('.score-card').forEach(card => {
-      const rect = card.getBoundingClientRect();
-      const left = rect.left - origin.left, right = left + rect.width;
-      let row = 0;
-      while (rows[row]?.some(p => left < p.right + 9 && right + 9 > p.left)) row++;
-      (rows[row] ||= []).push({ left, right, height: rect.height, card });
-    });
-    let top = 8;
-    rows.forEach(row => {
-      const height = Math.max(60, ...row.map(p => p.height));
-      row.forEach(p => { p.card.style.top = `${top + height / 2}px`; });
-      top += height + 7;
-    });
-    lane.style.minHeight = `${Math.max(76, top + 1)}px`;
-  });
+  app.querySelectorAll('.score-lane').forEach(layoutScoreLane);
 }
 window.addEventListener('resize', () => { if (view === 'strings') layoutScoreCards(); if (view === 'priority') layoutMapCards(app); });
 document.fonts?.ready.then(() => { if (view === 'strings') layoutScoreCards(); if (view === 'priority') layoutMapCards(app); });
@@ -306,6 +300,38 @@ function placeOnMap(id, position) {
   }});
 }
 
+function placeOnScore(id, position) {
+  const same = item => item?.kind === 'matter' && item.level === position.level && item.scoreX === position.scoreX;
+  const current = getState().items.find(i => i.id === id);
+  if (current?.kind !== 'matter' || same(current)) return;
+  let previous;
+  update(state => {
+    const item = state.items.find(i => i.id === id);
+    if (item?.kind !== 'matter' || position.level > state.settings.levelCount || same(item)) return;
+    previous = {level:item.level, scoreX:item.scoreX};
+    Object.assign(item, position);
+  });
+  if (!previous) return;
+  let message = t('Level {level} · Position {scoreX}%', '等级 {level} · 位置 {scoreX}%', position);
+  if (matchingOnly && position.level !== getState().mood.level) {
+    message += t(' · Hidden by frequency filter', ' · 已被频率筛选隐藏');
+  }
+  toast(message, {actionLabel:t('Undo','撤销'), duration:9000, onAction:() => {
+    let restored = false;
+    update(state => {
+      const item = state.items.find(i => i.id === id);
+      if (same(item) && previous.level <= state.settings.levelCount) {
+        Object.assign(item, previous);
+        restored = true;
+      }
+    });
+    toast(restored ? t('Previous score position restored.', '已恢复原来的乐谱位置。')
+      : t('The score has changed. Its current placement was kept.', '乐谱已变更，保留了当前的位置。'));
+    const selector = '[data-item-id="' + CSS.escape(id) + '"]';
+    (app.querySelector('.score-card' + selector) ?? app.querySelector('.library-card' + selector))?.focus({preventScroll:true});
+  }});
+}
+
 function removeFromMap(id) {
   const item = getState().items.find(entry => entry.id === id);
   if (!item?.priority) return;
@@ -383,7 +409,7 @@ function levelsDialog() {
 
 function download(name, text, type) { const url = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function settingsDialog() {
-  openDialog(`${dialogHeading(t("MAKE YOURSELF AT HOME", "让这里更适合你"), t("Your workspace.", "你的工作空间。"))}<div class="settings-section"><h3>${t("Your frequency scale", "你的频率刻度")}</h3><p>${t("Define your own levels and what each one means.", "自定义等级数量及每个等级的含义。")}</p><button class="button secondary" id="open-levels">${icon('strings')} ${t("Edit frequency levels", "编辑频率等级")}</button></div><div class="settings-section"><h3>${t("Keep your work close", "好好保存你的内容")}</h3><p>${t("Data is saved in this browser on this device. Export a backup to move it elsewhere or keep a copy. Hosted and local versions have separate storage.", "数据保存在此设备的浏览器中。导出备份可以迁移数据或保留副本。在线版本和本地版本使用独立的存储空间。")}</p><div class="settings-buttons"><button class="button secondary" id="export-data">${icon('download')} ${t("Export backup", "导出备份")}</button><button class="button secondary" id="import-data">${icon('upload')} ${t("Import backup", "导入备份")}</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden></div><div class="settings-section"><h3>${t("A fresh page", "开启新的一页")}</h3><p>${t("The first visit includes example items to explore. Start an empty workspace when you’re ready.", "首次访问时提供示例事项供你探索。准备好后，可以开始使用空白工作空间。")}</p><button class="button secondary" id="clear-data">${t("Start with a blank workspace", "开始使用空白工作空间")}</button></div><div class="settings-bottom"><span>Cadence · v1.6.1</span><button class="text-button" data-close>${t("Done", "完成")} ${icon('check')}</button></div>`);
+  openDialog(`${dialogHeading(t("MAKE YOURSELF AT HOME", "让这里更适合你"), t("Your workspace.", "你的工作空间。"))}<div class="settings-section"><h3>${t("Your frequency scale", "你的频率刻度")}</h3><p>${t("Define your own levels and what each one means.", "自定义等级数量及每个等级的含义。")}</p><button class="button secondary" id="open-levels">${icon('strings')} ${t("Edit frequency levels", "编辑频率等级")}</button></div><div class="settings-section"><h3>${t("Keep your work close", "好好保存你的内容")}</h3><p>${t("Data is saved in this browser on this device. Export a backup to move it elsewhere or keep a copy. Hosted and local versions have separate storage.", "数据保存在此设备的浏览器中。导出备份可以迁移数据或保留副本。在线版本和本地版本使用独立的存储空间。")}</p><div class="settings-buttons"><button class="button secondary" id="export-data">${icon('download')} ${t("Export backup", "导出备份")}</button><button class="button secondary" id="import-data">${icon('upload')} ${t("Import backup", "导入备份")}</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden></div><div class="settings-section"><h3>${t("A fresh page", "开启新的一页")}</h3><p>${t("The first visit includes example items to explore. Start an empty workspace when you’re ready.", "首次访问时提供示例事项供你探索。准备好后，可以开始使用空白工作空间。")}</p><button class="button secondary" id="clear-data">${t("Start with a blank workspace", "开始使用空白工作空间")}</button></div><div class="settings-bottom"><span>Cadence · v1.6.2</span><button class="text-button" data-close>${t("Done", "完成")} ${icon('check')}</button></div>`);
   modal.querySelector('#open-levels').addEventListener('click', levelsDialog);
   modal.querySelector('#export-data').addEventListener('click', () => { download(`cadence-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData(), 'application/json'); toast(t("Backup exported.", "备份已导出。")); });
   modal.querySelector('#import-data').addEventListener('click', () => modal.querySelector('#backup-file').click());
@@ -434,9 +460,20 @@ modal.addEventListener('click', e => { if (e.target === modal) { const r = modal
 
 let drag = null;
 function dragTarget(current, x, y) {
+  const hit = document.elementFromPoint(x, y);
+  // Packing a preview can move the entire destination away from a stationary
+  // pointer. Keep that level while moving horizontally, until a vertical
+  // gesture or actual scrolling selects a different row.
+  const anchor = current.scoreAnchor;
+  if (anchor && Math.abs(y - anchor.y) <= 4 && hit?.closest('.score-scroll') === anchor.panel
+      && anchor.panel.scrollTop === anchor.scrollTop && window.scrollY === anchor.pageY) {
+    const rect = current.target.getBoundingClientRect();
+    if (x >= rect.left && x < rect.right) return current.target;
+  }
+  current.scoreAnchor = null;
   const selector = view === 'priority'
     ? (current.location === 'map' ? '.matrix, [data-drop-collection]' : '.matrix') : '.score-lane';
-  return document.elementFromPoint(x, y)?.closest(selector) ?? null;
+  return hit?.closest(selector) ?? null;
 }
 
 function showDestination(current, x, y) {
@@ -447,8 +484,17 @@ function showDestination(current, x, y) {
     current.target = target;
     target?.classList.add('drop-active');
     if (target?.matches('.matrix')) current.preview = createMapPreview(target, current.item, mapCard);
+    if (target?.matches('.score-lane')) {
+      const state = getState();
+      current.order ??= new Map(state.items.map((item, index) => [item.id, index]));
+      current.preview = createScorePreview(target, current.item, state, scoreNote, current.order);
+    }
   }
   if (current.preview) current.preview.move(x, y);
+  if (target?.matches('.score-lane') && !current.scoreAnchor && document.elementFromPoint(x, y)?.closest('.score-lane') !== target) {
+    const panel = target.closest('.score-scroll');
+    current.scoreAnchor = {y, panel, scrollTop:panel.scrollTop, pageY:window.scrollY};
+  }
   current.ghost.hidden = !!current.preview;
   if (!current.preview) {
     current.ghost.style.left = (x + 12) + 'px';
@@ -456,23 +502,12 @@ function showDestination(current, x, y) {
   }
 }
 
-// On stacked phone layouts a thumb can reach the map below the collection
-// by holding near the viewport edge. Re-hit-test when content moves under it.
-function edgeSpeed(current) {
-  if (view !== 'priority' || current.pointerType !== 'touch') return 0;
-  const zone = Math.min(52, innerHeight / 9), y = current.clientY;
-  return y < zone ? -Math.ceil(10 * Math.min(1, (zone-y)/zone))
-    : y > innerHeight-zone ? Math.ceil(10 * Math.min(1, (y-innerHeight+zone)/zone)) : 0;
-}
+// A stationary pointer keeps its destination updated as the page or score scrolls.
 function scheduleEdgeScroll(current) {
-  if (current.frame || !edgeSpeed(current)) return;
+  if (current.frame || !dragScrollIntent(view, current)) return;
   current.frame = requestAnimationFrame(() => {
     current.frame = null;
-    if (drag !== current) return;
-    const speed = edgeSpeed(current), previous = window.scrollY;
-    if (!speed) return;
-    window.scrollBy({ top:speed, behavior:'instant' });
-    if (window.scrollY === previous) return;
+    if (drag !== current || !scrollDragStep(dragScrollIntent(view, current))) return;
     showDestination(current, current.clientX, current.clientY);
     scheduleEdgeScroll(current);
   });
@@ -514,6 +549,9 @@ function endDrag(e) {
   // have temporarily expanded the map, just as it will after saving.
   const target = e.type === 'pointerup' ? dragTarget(current, e.clientX, e.clientY) : null;
   const point = target?.matches('.matrix') ? mapPoint(target, e.clientX, e.clientY) : null;
+  const score = target?.matches('.score-lane')
+    ? {level:Number(target.dataset.level), scoreX:scorePosition(target, e.clientX)} : null;
+  const scoreScrollTop = target?.closest('.score-scroll')?.scrollTop;
   current.preview?.clear();
   current.target?.classList.remove('drop-active');
   current.ghost.remove(); current.card.classList.remove('drag-origin');
@@ -524,10 +562,10 @@ function endDrag(e) {
   if (!target) return;
   if (target.hasAttribute('data-drop-collection')) { removeFromMap(current.id); return; }
   if (point) { placeOnMap(current.id, point); return; }
-  const rect = target.getBoundingClientRect();
-  const x = Math.round(Math.max(0, Math.min(100, (e.clientX - rect.left) / rect.width * 100)));
-  update(s => { const item = s.items.find(i => i.id === current.id); if (item?.kind === 'matter') { item.level = Number(target.dataset.level); item.scoreX = x; } });
-  toast(t('A new place in your composition.', '已调整乐谱中的位置。'));
+  if (score) {
+    placeOnScore(current.id, score);
+    app.querySelector('.score-scroll').scrollTop = scoreScrollTop;
+  }
 }
 window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
@@ -537,7 +575,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) endDr
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && drag) { e.preventDefault(); endDrag({type:'cancel'}); }
 }, true);
-window.addEventListener('scroll', () => { if (drag?.ghost) showDestination(drag, drag.clientX, drag.clientY); }, {passive:true});
+window.addEventListener('scroll', () => { if (drag?.ghost) showDestination(drag, drag.clientX, drag.clientY); }, {passive:true,capture:true});
 
 app.addEventListener('keydown', e => {
   const card = e.target.closest('[data-location]');
@@ -550,14 +588,14 @@ app.addEventListener('keydown', e => {
     const dx = e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0;
     const dy = e.key === 'ArrowUp' ? step : e.key === 'ArrowDown' ? -step : 0;
     placeOnMap(id, { x: Math.max(0,Math.min(100,p.x+dx)), y: Math.max(0,Math.min(100,p.y+dy)) });
-  } else {
-    update(s => {
-      const item = s.items.find(i => i.id === id);
-      if (location !== 'score' || !item) return;
-      if (e.key === 'ArrowRight') item.scoreX = Math.min(100,item.scoreX+step);
-      if (e.key === 'ArrowLeft') item.scoreX = Math.max(0,item.scoreX-step);
-      if (e.key === 'ArrowUp') item.level = Math.min(s.settings.levelCount,item.level+1);
-      if (e.key === 'ArrowDown') item.level = Math.max(1,item.level-1);
+  } else if (location === 'score') {
+    const state = getState(), item = state.items.find(i => i.id === id);
+    if (!item) return;
+    const dx = e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0;
+    const dy = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0;
+    placeOnScore(id, {
+      level:Math.max(1, Math.min(state.settings.levelCount, item.level + dy)),
+      scoreX:Math.max(0, Math.min(100, item.scoreX + dx)),
     });
   }
   app.querySelector(`[data-location="${location}"][data-item-id="${CSS.escape(id)}"]`)?.focus();

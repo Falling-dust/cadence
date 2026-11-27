@@ -23,7 +23,9 @@ Open **http://127.0.0.1:4175**. No `npm install` is needed. The preview server l
 
 On the **Priority map**, drag a new or existing card to see its final size, crosshairs, and live urgency and importance (0–100). At an edge the card stays readable; the dot marks the coordinate. Release to place it, press **Esc** to cancel, or choose **Undo** after dropping. For fine adjustments, focus a mapped card and use the arrow keys (2 points) or **Shift + arrow** (10 points). On touchscreens, hold near the top or bottom of the window while dragging to scroll.
 
-Dragging has a form-based alternative for keyboard and touch users. Sample items make the initial layout easier to explore; they can be edited or removed.
+On **Mood & strings**, drag a Matter from the collection or the score. The note previews its place among nearby notes, and the level label shows the frequency level and horizontal position (0–100%). Hold near the score’s top or bottom edge to scroll through a long composition. Release to save, press **Esc** to cancel, or choose **Undo** to restore the previous placement. On a focused note, the up and down arrows change its level. The left and right arrows adjust its position by 2 percentage points, or 10 with **Shift**.
+
+The item editor also lets you set the frequency level and score position directly.
 
 ## Using the checklist
 
@@ -107,6 +109,8 @@ The state tests use Node's built-in test runner. Browser smoke tests additionall
 With the local server running, use `npm run test:browser` to exercise dragging, safe map removal and undo, shared items, colors, PNG/SVG snapshots, backups, timers, responsive layout, and readable text sizes. Screenshots and exported snapshot samples are saved in the ignored `artifacts/` folder.
 
 Run `npm run test:map` to verify live placement, Undo, cancellation, and scaled cards with mouse and touch.
+
+Run `npm run test:score` to check live note placement, overlapping notes, cancellation, Undo, and scrolling through a long score.
 
 Run `npm run test:language` against the same local server to verify both languages, saved preferences, unchanged personal data, Chinese forms and exports, timer continuity, and the mobile language switch.
 

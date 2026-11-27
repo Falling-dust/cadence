@@ -1,6 +1,6 @@
 {
   "name": "cadence",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "test:portable": "node scripts/focus-portable-test.mjs",
     "test:focus": "node scripts/focus-browser-test.mjs",
     "test:map": "node scripts/map-preview-browser-test.mjs",
+    "test:score": "node scripts/score-preview-browser-test.mjs",
     "test:browser": "node scripts/browser-test.mjs",
     "test:language": "node scripts/language-browser-test.mjs",
     "test:appearance": "node scripts/appearance-browser-test.mjs",

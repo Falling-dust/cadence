@@ -63,3 +63,68 @@
 .map-preview-readout span + span { border-inline-start:1px solid #b7cbb9; padding-inline-start:9px; }
 .map-preview-readout b { font-weight:700; }
 @media(forced-colors:active) { .map-preview-point { background:Highlight; forced-color-adjust:none; } .map-preview-readout { border:1px solid CanvasText; } }
+
+.score-scroll:has(.score-preview-row) { overflow-anchor: none; }
+.score-card[hidden] { display: none; }
+.score-row.score-preview-row {
+  --score-guide: #315b48;
+  background: #edf3e8;
+  border-color: #99ad93;
+}
+.score-preview-row [data-score-preview] {
+  z-index: 5;
+  outline: 2px solid var(--score-guide);
+  box-shadow: 0 4px 12px #24423329;
+}
+.score-preview-row [data-score-preview],
+.score-preview-row [data-score-preview] *,
+.score-preview-readout,
+[data-score-marker] { pointer-events: none; }
+[data-score-marker] {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  border-inline-start: 1px dashed var(--score-guide);
+}
+[data-score-marker]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -1px;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid white;
+  background: var(--score-guide);
+  box-shadow: 0 0 0 1px var(--score-guide);
+}
+/* Overlay the label so its original description still determines the row height. */
+.score-preview-row .score-level-label { position: relative; }
+.score-preview-row .score-level-label > :not(.score-preview-readout) { visibility: hidden; }
+.score-level-label > .score-preview-readout {
+  position: absolute;
+  inset-inline: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  gap: 2px;
+  padding: 7px 8px;
+  border: 1px solid white;
+  border-radius: 8px;
+  background: var(--score-guide);
+  color: white;
+  font: 500 .875rem/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.score-preview-readout > strong,
+.score-level-label > .score-preview-readout > span {
+  font: inherit;
+  color: inherit;
+}
+.score-preview-readout > strong { font-weight: 700; }
+@media (forced-colors: active) {
+  .score-preview-row, .score-level-label > .score-preview-readout { border-color: CanvasText; }
+  .score-preview-row [data-score-preview] { outline-color: Highlight; }
+  [data-score-marker] { border-color: Highlight; }
+  [data-score-marker]::before { background: Highlight; forced-color-adjust: none; }
+}
