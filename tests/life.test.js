@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lifeProgress, yearProgress } from '../dist/life-model.js';
+import { isLifeDate, lifeProgress, MAX_MEMORY_LENGTH, yearProgress } from '../dist/life-model.js';
 import { createInitialState, exportData, getState, importData, resetData, update, validateState } from '../dist/store.js';
 
 test('lifetime cells count completed birthdays and stop at the chosen lifespan', () => {
@@ -27,6 +27,63 @@ test('February 29 birthdays advance on the last day of February', () => {
   ]) {
     assert.equal(lifeProgress(life, today).age, age, today);
   }
+});
+
+test('entered age advances on the local anniversary of entry, including leap days', () => {
+  const profile = { birthday: '2000-05-10', ageAnchor: { age: 20, asOf: '2024-02-29' }, lifespan: 22 };
+  for (const [today, age, completed, currentIndex] of [
+    ['2024-02-28', 20, 20, 20], // Device moved west across the international date line.
+    ['2025-02-27', 20, 20, 20], ['2025-02-28', 21, 21, 21],
+    ['2026-02-28', 22, 22, null], ['2028-02-28', 23, 22, null], ['2028-02-29', 24, 22, null],
+  ]) {
+    assert.deepEqual(lifeProgress(profile, today), { total: 22, age, completed, currentIndex });
+  }
+  assert.equal(lifeProgress({ ...profile, ageAnchor: null }, '2025-02-28').age, 24);
+  assert.equal(lifeProgress({ birthday: null, lifespan: 80, ageAnchor: { age: 0, asOf: '2026-05-06' } }, '2026-05-06').age, 0);
+  for (const valid of ['2024-02-29', '0001-01-01', '1900-02-28']) assert.ok(isLifeDate(valid));
+  for (const invalid of ['2023-02-29', '1900-02-29', '2024-04-31', '2024-3-1', '0000-03-01', null]) assert.equal(isLifeDate(invalid), false);
+});
+
+test('year memories survive changes of age mode and timeline length, full backups and deletion', () => {
+  resetData();
+  const memory = 'Moved home.\n从杭州到成都 <&>';
+  update(s => {
+    s.life.ageAnchor = { age: 35, asOf: '2001-05-14' };
+    s.life.memories = { '1': memory, '35': 'Began a new career' };
+  });
+  update(s => { s.life.lifespan = 10; });
+  assert.equal(getState().life.memories['35'], 'Began a new career');
+  update(s => { s.life.birthday = '1968-03-10'; delete s.life.ageAnchor; });
+  update(s => { s.life.lifespan = 80; });
+  const backup = exportData();
+  resetData({ demo: false });
+  assert.equal(getState().life.memories, undefined);
+  importData(backup);
+  assert.equal(getState().life.memories['1'], memory);
+  assert.equal(getState().life.memories['35'], 'Began a new career');
+  update(s => { delete s.life.memories['1']; s.life.memories['35'] = ''; });
+  assert.deepEqual(getState().life, { birthday: '1968-03-10', lifespan: 80 });
+});
+
+test('invalid age anchors and memory writes are atomic; previously hidden memories remain importable', () => {
+  resetData();
+  const before = exportData();
+  for (const ageAnchor of [
+    { age: 151, asOf: '2024-01-01' }, { age: -1, asOf: '2024-01-01' },
+    { age: 2.5, asOf: '2024-01-01' }, { age: '34', asOf: '2024-01-01' }, { age: 30, asOf: '2023-02-29' },
+  ]) assert.throws(() => update(s => { s.life.ageAnchor = ageAnchor; }));
+  assert.throws(() => update(s => { s.life.ageAnchor = { age: 18, asOf: '9999-01-01' }; }));
+  for (const memories of [[], { '0': 'Oops' }, { '01': 'Oops' }, { '151': 'Oops' }, { '1': 1 }, { '1': 'x'.repeat(MAX_MEMORY_LENGTH + 1) }]) {
+    assert.throws(() => importData(JSON.stringify({ ...JSON.parse(before), life: { ...getState().life, memories } })));
+  }
+  assert.throws(() => update(s => { s.life.memories = { '1': 'No age entered' }; }));
+  assert.equal(exportData(), before);
+  const saved = JSON.parse(before);
+  saved.life = { birthday: null, lifespan: 5, ageAnchor: { age: 5, asOf: '9999-01-01' }, memories: { '6': 'Saved before a correction' } };
+  importData(JSON.stringify(saved));
+  update(s => { s.life.memories['5'] = 'Completed'; });
+  assert.throws(() => update(s => { s.life.memories['6'] = 'Changed before completion'; }));
+  assert.equal(getState().life.memories['6'], 'Saved before a correction');
 });
 
 test('year sheets count whole local calendar days and include exactly the days in that year', () => {

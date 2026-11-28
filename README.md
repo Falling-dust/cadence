@@ -36,9 +36,9 @@ Use the pencil beside an activity to rename it, move it between groups, or delet
 
 ## Using Life progress
 
-Use **Life progress** to enter your birthday and choose a total lifespan of 1–150 whole years. The starting value is 80. For context, the SSA lists U.S. period life expectancies at birth and additional years at age 65. [2026 SSA Trustees Report, Table V.A4](https://www.ssa.gov/oact/tr/2026/lr5a4.html)
+In **Life progress**, enter your current age and choose a total lifespan of 1–150 whole years. The lifespan starts at 80. With age-only entry, Cadence adds a year on the anniversary of the day you entered that age. For progress that advances on your birthday, choose the birthday option and type the year, month, and day. For context, the SSA lists U.S. period life expectancies at birth and additional years at age 65. [2026 SSA Trustees Report, Table V.A4](https://www.ssa.gov/oact/tr/2026/lr5a4.html)
 
-Each completed year fills one cell. The outlined cell marks your current year of life. The calendar-year view works without a birthday and marks today among 365 or 366 days. Dates follow your device’s local calendar. For a February 29 birthday, the yearly cell advances on February 28 in a common year. Birthday and lifespan settings are stored in this browser and included in full workspace backups.
+Each completed year fills one cell. The outlined cell marks your current year of life. The calendar-year view works without a birthday and marks today among 365 or 366 days. Dates follow your device’s local calendar. For a February 29 birthday, the yearly cell advances on February 28 in a common year. Select a filled year to write or edit a memory. Year 1 spans birth to the first birthday. A marker identifies years with saved memories. Adjusting the age or lifespan keeps memories for years that fall outside the visible grid. Your settings and memories are stored in this browser and included in full workspace backups.
 
 ## English and Chinese
 
@@ -128,7 +128,7 @@ Run `npm run test:appearance` to verify live appearance previews, saved color re
 
 Run `npm run test:checklist` to exercise checking and reopening activities, local midnight and wake from sleep, folding, edits, backup replacement, keyboard controls, and the bilingual mobile layout.
 
-Run `npm run test:life` to check the A4 sheets, saved settings, date boundaries, and bilingual mobile layout.
+Run `npm run test:life` to check the A4 sheets, both age-entry methods, year memories, date boundaries, and bilingual mobile layout.
 
 Run `npm run test:focus`, `npm run test:connections`, and `npm run test:portable` for the full planning-to-invoice workflow, calendar feeds and reminders, installation, offline tracking, and file conflict handling. Rebuild the downloadable extension after changes with `python scripts/build-companions.py`.
 

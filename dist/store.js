@@ -1,5 +1,5 @@
 import { emptyFocus, validateFocus, entryFields } from './focus-model.js';
-import { validateLife } from './life-model.js';
+import { lifeProgress, validateLife } from './life-model.js';
 import { localDate } from './dates.js';
 /** Shared, versioned state for every Cadence module. No network or account needed. */
 const STORAGE_KEY = 'cadence.v1';
@@ -255,10 +255,21 @@ export function update(mutator) {
     }
   }
   const next = validateState(draft);
-  // An existing birthday can be ahead of today after a time zone change or
-  // import. Only a newly entered birthday depends on the local calendar.
-  if (next.life.birthday !== state.life.birthday && next.life.birthday !== null && next.life.birthday > localDate()) {
+  // Validate new entries against the device calendar. Previously saved dates
+  // and memories can outlive a time zone change or a shorter timeline.
+  const today = localDate();
+  if (next.life.birthday !== state.life.birthday && next.life.birthday !== null && next.life.birthday > today) {
     fail('Birthday must be today or earlier.');
+  }
+  const anchor = next.life.ageAnchor, previousAnchor = state.life.ageAnchor;
+  if (anchor && anchor.asOf > today && (anchor.asOf !== previousAnchor?.asOf || anchor.age !== previousAnchor?.age)) {
+    fail('The age entry date must be today or earlier.');
+  }
+  if (next.life.memories) {
+    const { completed } = lifeProgress(next.life, today);
+    for (const [year, text] of Object.entries(next.life.memories)) {
+      if (text !== state.life.memories?.[year] && Number(year) > completed) fail('Memories can be added to completed years.');
+    }
   }
   return commit(next);
 }

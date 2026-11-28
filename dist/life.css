@@ -17,7 +17,19 @@
 .life-settings h2 { margin: 0 0 24px; font: 500 1.6rem/1.2 Georgia, serif; }
 .life-settings form .field { margin-bottom: 18px; }
 .life-settings .field input { min-width: 0; min-height: 44px; font-size: 1rem; }
-.life-settings .field input[type="date"] { display: block; }
+.life-mode, .life-inputs { min-width: 0; padding: 0; margin: 0 0 18px; border: 0; }
+.life-mode legend, .life-inputs legend { margin-bottom: 7px; font-size: .9375rem; font-weight: 600; }
+.life-mode > div { display: flex; gap: 3px; padding: 3px; border-radius: 9px; background: #eff1ea; }
+.life-mode label { position: relative; flex: 1; text-align: center; cursor: pointer; }
+.life-mode input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 1; cursor: pointer; }
+.life-mode span { display: grid; place-items: center; min-height: 42px; padding: 5px; border: 1px solid transparent; border-radius: 7px; font-size: .9375rem; color: #4d6554; }
+.life-mode input:checked + span { color: #294d39; background: var(--paper); border-color: #d2daca; font-weight: 650; }
+.life-mode input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 1px; }
+.life-settings .life-inputs .field { margin-bottom: 0; }
+.life-inputs .field-hint { margin: 5px 0 0; color: #536656; font-size: .875rem; line-height: 1.5; }
+.life-date-parts { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 7px; }
+.life-date-parts .field { min-width: 0; color: #536656; font-size: .875rem; }
+.life-date-parts input { padding-inline: 8px; }
 .life-number { position: relative; display: flex; align-items: center; }
 .life-number > span { position: absolute; inset-inline-end: 12px; pointer-events: none; font-size: .9rem; }
 .life-number input { padding-inline-end: 70px; }
@@ -64,6 +76,22 @@ html:lang(zh-CN) :is(.life-settings h2, .life-paper-head h2) { font-family: var(
 .life-cell { display: block; min-width: 0; min-height: 0; background: #fffef9; border: 1px solid var(--life-line); border-radius: 2px; }
 .life-cell:is([data-status="elapsed"], [data-legend="elapsed"]) { background: var(--life-fill); border-color: var(--life-fill); }
 .life-cell:is([data-status="current"], [data-legend="current"]) { border: 2px solid var(--life-now); }
+.life-years-grid button.life-cell { padding: 0; min-height: 0; min-width: 0; cursor: pointer; }
+.life-years-grid button.life-cell:hover, .life-years-grid button.life-cell:focus-visible { outline: 2px solid #844611; outline-offset: 1px; z-index: 1; }
+.life-cell[data-has-memory], .life-cell[data-legend="memory"] { position: relative; }
+.life-cell[data-legend="memory"] { background: var(--life-fill); border-color: var(--life-fill); }
+.life-cell[data-has-memory]::after, .life-cell[data-legend="memory"]::after {
+  content: ""; position: absolute; width: 30%; aspect-ratio: 1; inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%); border-radius: 50%; background: white;
+}
+.life-year-picker { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; padding: 16px 20px; }
+.life-year-picker .field { flex: 1; min-width: min(100%, 145px); margin: 0; }
+.life-year-picker select { width: 100%; }
+.life-year-picker :is(select, button) { min-height: 44px; }
+#life-memory-form textarea { min-height: 10rem; resize: vertical; font-size: 1rem; line-height: 1.55; }
+#life-memory-form .dialog-actions { flex-wrap: wrap; }
+.life-memory-feedback { color: #5c573e; font-size: .9375rem; line-height: 1.5; }
+.life-memory-feedback:empty { display: none; }
 .life-year-grid { display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 2.2cqw 4cqw; }
 .life-month { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1cqw; }
 .life-month-name { font-size: clamp(11px, 3.15cqw, 15px); line-height: 1.1; font-weight: 650; }
@@ -86,11 +114,15 @@ html:lang(zh-CN) :is(.life-settings h2, .life-paper-head h2) { font-family: var(
   .life-cell { background: Canvas; border-color: CanvasText; forced-color-adjust: none; }
   .life-cell:is([data-status="elapsed"], [data-legend="elapsed"]) { background: CanvasText; border-color: CanvasText; }
   .life-cell:is([data-status="current"], [data-legend="current"]) { border-color: Highlight; }
+  .life-cell[data-legend="memory"] { background: CanvasText; border-color: CanvasText; }
+  .life-cell[data-has-memory]::after, .life-cell[data-legend="memory"]::after { background: Canvas; }
 }
 @page life-sheet { size: A4 portrait; margin: 0; }
 @media print {
   body:has(.life-workspace) { page: life-sheet; background: white; }
-  body:has(.life-workspace) :is(.topbar, .page-heading, .storage-warning, .page-footer, .life-settings, .life-tools, #toast) { display: none; }
+  body:has(.life-workspace) :is(.topbar, .page-heading, .storage-warning, .page-footer, .life-settings, .life-tools, .life-year-picker, .life-memory-hint, dialog, #toast) { display: none !important; }
+  body:has(.life-workspace) dialog::backdrop { background: none; }
+  .life-years-grid button.life-cell { outline: none !important; }
   body:has(.life-workspace) main, .life-workspace, .life-board, .life-stage {
     max-width: none; display: block; padding: 0; margin: 0; border: 0; border-radius: 0; background: white; box-shadow: none;
   }

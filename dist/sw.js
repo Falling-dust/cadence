@@ -1,5 +1,5 @@
 // An offline copy of the app shell only. Workspace and calendar data never enter this cache.
-const cacheName = 'cadence-shell-v1.7.0';
+const cacheName = 'cadence-shell-v1.8.0';
 const files = ['index.html','manifest.webmanifest','favicon.svg','cadence-192.png','cadence-512.png',
   'app.js','appearance.css','boards.css','checklist.css','checklist.js','colors.css','colors.js','dates.js',
   'focus.css','focus.js','focus-entry.js','focus-files.js','focus-imports.css','focus-imports.js','focus-model.js',
