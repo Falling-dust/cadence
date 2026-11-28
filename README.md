@@ -1,6 +1,6 @@
 # Cadence
 
-A personal workspace for priorities, mood, focused time, and daily or one-time activities. Cadence is a dependency-free browser application: static HTML, CSS, and JavaScript. The hosted app opens without a login, and every visitor has a separate workspace stored in their own browser. The source repository can remain private independently of the site's access setting.
+A personal workspace for priorities, mood, focused time, daily or one-time activities, and life progress. Cadence is a dependency-free browser application built with static HTML, CSS, and JavaScript. The hosted app opens without a login, and every visitor has a separate workspace stored in their own browser. The source repository can remain private independently of the site's access setting.
 
 [Open Cadence](https://cadence-priority-and-mood.avidpoppy3.chatgpt.site) · [Private source repository](https://github.com/Falling-dust/cadence)
 
@@ -14,12 +14,13 @@ npm start
 
 Open **http://127.0.0.1:4175**. No `npm install` is needed. The preview server listens only on your device. Set the `PORT` environment variable if port 4175 is already occupied. Use the HTTP server instead of opening `index.html` directly; JavaScript modules require a supported origin.
 
-## The four modules
+## The five modules
 
 - **Priority map:** choose your mood and current string frequency, capture Business or Matter items, and drag items onto a coordinate map. Urgency increases to the right; importance increases upward. Placed items remain in the library with a dimmed appearance. Their copies on the map remain bright. You can reposition them, edit them, and mark them complete.
 - **Mood & strings:** organize Matter items on a musical staff. The lowest level is at the bottom and higher levels appear above it. You define what the levels mean; they are not assigned a psychological or energy meaning. Matter items are shared with the priority module, so edits stay synchronized. Your selected frequency helps identify matching activities.
 - **[Focus timer](FOCUS.md):** track and edit time, plan projects and weekly capacity, compare estimates with actuals, and export reports, quotes or a client invoice. The optional browser extension, MCP companion, offline app and file exchange support personal workflows across devices.
 - **[Checklist](https://cadence-priority-and-mood.avidpoppy3.chatgpt.site/#checklist):** add a Daily routine or a One-time activity, then click its checkbox or title to mark it done. Click again to reopen it. Each group folds independently and shows how many activities are complete even when closed.
+- **Life progress** shows your lifetime in years or the current calendar year in days. Both views use a printable A4 portrait sheet. [Open Life progress](https://cadence-priority-and-mood.avidpoppy3.chatgpt.site/#life)
 
 On the **Priority map**, drag a new or existing card to see its final size, crosshairs, and live urgency and importance (0–100). At an edge the card stays readable; the dot marks the coordinate. Release to place it, press **Esc** to cancel, or choose **Undo** after dropping. For fine adjustments, focus a mapped card and use the arrow keys (2 points) or **Shift + arrow** (10 points). On touchscreens, hold near the top or bottom of the window while dragging to scroll.
 
@@ -32,6 +33,12 @@ The item editor also lets you set the frequency level and score position directl
 Choose **New activity**, enter a name, and select **Daily** or **One-time**. The add button inside either group preselects that type. Daily checkmarks clear at midnight in your device’s time zone, including when the tab stays open or wakes from sleep. One-time activities stay checked until you reopen them. The checklist tracks current completion, not a history of every day.
 
 Use the pencil beside an activity to rename it, move it between groups, or delete it after confirmation. Moving an activity preserves whether it currently looks checked. Checklist activities are independent of cards and focus sessions. Your JSON backup includes the activities, checkmarks, and folded groups; older backups open with an empty checklist.
+
+## Using Life progress
+
+Use **Life progress** to enter your birthday and choose a total lifespan of 1–150 whole years. The starting value is 80. For context, the SSA lists U.S. period life expectancies at birth and additional years at age 65. [2026 SSA Trustees Report, Table V.A4](https://www.ssa.gov/oact/tr/2026/lr5a4.html)
+
+Each completed year fills one cell. The outlined cell marks your current year of life. The calendar-year view works without a birthday and marks today among 365 or 366 days. Dates follow your device’s local calendar. For a February 29 birthday, the yearly cell advances on February 28 in a common year. Birthday and lifespan settings are stored in this browser and included in full workspace backups.
 
 ## English and Chinese
 
@@ -91,6 +98,9 @@ dist/sw.js          Offline app shell
 dist/focus.css      Focus module styles
 dist/checklist.js   Activity editor, collapsible groups, and daily rollover
 dist/checklist.css  Checklist layout, checkboxes, and small-screen navigation
+dist/life.js        Lifetime and current-year sheets and settings
+dist/life-model.js  Calendar calculations and life settings validation
+dist/life.css       Responsive A4 sheet and print layout
 dist/dates.js       Local calendar dates shared by the checklist and timer
 scripts/serve.mjs   Local static server
 tests/             State-model tests
@@ -117,6 +127,8 @@ Run `npm run test:language` against the same local server to verify both languag
 Run `npm run test:appearance` to verify live appearance previews, saved color reuse, opacity and map sizing, legacy backups, snapshot exports, and readable controls on narrow screens.
 
 Run `npm run test:checklist` to exercise checking and reopening activities, local midnight and wake from sleep, folding, edits, backup replacement, keyboard controls, and the bilingual mobile layout.
+
+Run `npm run test:life` to check the A4 sheets, saved settings, date boundaries, and bilingual mobile layout.
 
 Run `npm run test:focus`, `npm run test:connections`, and `npm run test:portable` for the full planning-to-invoice workflow, calendar feeds and reminders, installation, offline tracking, and file conflict handling. Rebuild the downloadable extension after changes with `python scripts/build-companions.py`.
 

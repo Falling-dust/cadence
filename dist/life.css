@@ -1,0 +1,99 @@
+.life-workspace {
+  --life-fill: #38684e;
+  --life-line: #829286;
+  --life-now: #95541e;
+  display: grid;
+  grid-template-columns: minmax(245px, 295px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.life-settings, .life-board {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.life-settings { padding: 24px; }
+.life-settings h2 { margin: 0 0 24px; font: 500 1.6rem/1.2 Georgia, serif; }
+.life-settings form .field { margin-bottom: 18px; }
+.life-settings .field input { min-width: 0; min-height: 44px; font-size: 1rem; }
+.life-settings .field input[type="date"] { display: block; }
+.life-number { position: relative; display: flex; align-items: center; }
+.life-number > span { position: absolute; inset-inline-end: 12px; pointer-events: none; font-size: .9rem; }
+.life-number input { padding-inline-end: 70px; }
+.life-settings form .life-age-field { margin-bottom: 5px; }
+#life-age-help, .life-reference p { color: #536656; font-size: .9rem; line-height: 1.55; }
+.life-settings form .button { margin-top: 17px; min-height: 44px; font-size: .9375rem; }
+.life-reference { margin-top: 22px; padding-top: 13px; border-top: 1px solid var(--border); }
+.life-reference summary { cursor: pointer; padding: 8px 0; width: fit-content; color: var(--green); font-size: .9375rem; font-weight: 600; }
+.life-reference p { margin: 7px 0; }
+.life-reference a { display: inline-block; padding: 5px 0; color: var(--green); font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; }
+.life-board { overflow: hidden; }
+.life-tools { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 16px 20px; }
+.life-tabs { display: inline-flex; align-items: center; background: #eff1ea; padding: 3px; border-radius: 10px; }
+.life-tabs button { border-radius: 7px; min-height: 42px; padding: 8px 14px; font-size: .9375rem; line-height: 1.3; color: #4d6554; }
+.life-tabs [aria-selected="true"] { color: #294d39; background: var(--paper); box-shadow: 0 1px 4px #354b3529; font-weight: 650; }
+.life-print { font-size: .9375rem; min-height: 44px; }
+.life-stage { display: grid; place-items: center; padding: clamp(12px, 2.8vw, 34px); background: #e9ede4; border-top: 1px solid #dce2d6; }
+.life-paper {
+  position: relative;
+  container-type: inline-size;
+  inline-size: min(100%, 460px);
+  aspect-ratio: 210 / 297;
+  background: #fffef9;
+  color: #273f31;
+  border: 1px solid #c9cdbf;
+  box-shadow: 0 2px 5px #46544014, 0 10px 24px #46544014;
+}
+.life-paper:focus-visible { outline: 3px solid #698974; outline-offset: 3px; }
+.life-paper-content { position: absolute; inset: 6.5cqw; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 4.2cqw; }
+.life-paper-head { border-bottom: 1px solid #cfd7ca; padding-bottom: 3cqw; }
+.life-paper-head h2 { margin: 0; font: 400 clamp(20px, 7.4cqw, 35px)/1.12 Georgia, serif; letter-spacing: -.03em; }
+html:lang(zh-CN) :is(.life-settings h2, .life-paper-head h2) { font-family: var(--sans); letter-spacing: normal; }
+.life-paper-head p { margin: 1.6cqw 0 0; line-height: 1.35; font-size: clamp(12px, 3.2cqw, 15px); color: #546659; }
+.life-grid-space, .life-month-space { container-type: size; min-height: 0; min-width: 0; }
+.life-grid-space { display: grid; align-items: center; justify-items: center; }
+.life-years-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--life-columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--life-rows), minmax(0, 1fr));
+  width: min(100cqw, calc(12.5cqw * var(--life-columns)), calc(100cqh * var(--life-columns) / var(--life-rows)));
+  aspect-ratio: var(--life-columns) / var(--life-rows);
+  gap: 1%;
+}
+.life-cell { display: block; min-width: 0; min-height: 0; background: #fffef9; border: 1px solid var(--life-line); border-radius: 2px; }
+.life-cell:is([data-status="elapsed"], [data-legend="elapsed"]) { background: var(--life-fill); border-color: var(--life-fill); }
+.life-cell:is([data-status="current"], [data-legend="current"]) { border: 2px solid var(--life-now); }
+.life-year-grid { display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 2.2cqw 4cqw; }
+.life-month { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1cqw; }
+.life-month-name { font-size: clamp(11px, 3.15cqw, 15px); line-height: 1.1; font-weight: 650; }
+.life-month-days { display: grid; grid-template: repeat(6, minmax(0, 1fr)) / repeat(7, minmax(0, 1fr)); gap: 1px; width: min(100cqw, calc(100cqh * 7 / 6)); aspect-ratio: 7 / 6; }
+.life-month-days .life-cell { border-radius: 1px; }
+.life-paper-foot { border-top: 1px solid #cfd7ca; padding-top: 3cqw; }
+#life-summary { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin: 0; font-size: clamp(13px, 3.8cqw, 19px); line-height: 1.3; }
+#life-summary strong { white-space: nowrap; font-weight: 650; }
+.life-legend { margin-top: 2.6cqw; display: flex; flex-wrap: wrap; gap: 5px 3cqw; }
+.life-legend span { display: inline-flex; align-items: center; gap: 4px; font-size: clamp(11px, 3cqw, 14px); line-height: 1.4; color: #4c6051; }
+.life-legend .life-cell { width: .8em; height: .8em; flex-shrink: 0; }
+@media (max-width: 760px) {
+  .life-workspace { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .life-settings { padding: 18px; }
+  .life-settings h2 { margin-bottom: 15px; }
+  .life-tools { padding: 10px; }
+  .life-print, .life-tabs button { font-size: .875rem; padding-inline: 10px; }
+}
+@media (forced-colors: active) {
+  .life-cell { background: Canvas; border-color: CanvasText; forced-color-adjust: none; }
+  .life-cell:is([data-status="elapsed"], [data-legend="elapsed"]) { background: CanvasText; border-color: CanvasText; }
+  .life-cell:is([data-status="current"], [data-legend="current"]) { border-color: Highlight; }
+}
+@page life-sheet { size: A4 portrait; margin: 0; }
+@media print {
+  body:has(.life-workspace) { page: life-sheet; background: white; }
+  body:has(.life-workspace) :is(.topbar, .page-heading, .storage-warning, .page-footer, .life-settings, .life-tools, #toast) { display: none; }
+  body:has(.life-workspace) main, .life-workspace, .life-board, .life-stage {
+    max-width: none; display: block; padding: 0; margin: 0; border: 0; border-radius: 0; background: white; box-shadow: none;
+  }
+  .life-paper { width: 210mm; border: none; outline: none; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .life-paper-content { inset: 14mm; }
+}

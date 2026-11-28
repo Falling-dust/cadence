@@ -46,9 +46,10 @@ html:lang(zh-CN) .group-title { font-family: var(--sans); }
 .activity-kinds input { margin: 0; accent-color: var(--green); }
 @media (max-width: 760px) { .checklist-board { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 @media (max-width: 600px) {
-  /* Four readable destinations, including on a 320px screen. */
+  /* Keep each module name readable on narrow phones. */
   .main-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .main-nav .nav-item { min-height: 44px; font-size: .875rem; padding: 8px 4px; }
+  .main-nav .nav-item:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .group-toggle { padding: 16px; }
   .group-body { padding: 16px; }
 }

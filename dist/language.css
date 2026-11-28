@@ -12,7 +12,7 @@ html:lang(zh-CN) .axis-y { transform: translateY(-50%); flex-direction: row-reve
 html:lang(zh-CN) .axis-y .icon { transform: rotate(-90deg); }
 html:lang(zh-CN) .dialog-description, html:lang(zh-CN) .guide-steps p, html:lang(zh-CN) .field-hint { line-height: 1.8; }
 @media(max-width:1400px) { .topbar .local-status { display: none; } }
-@media(min-width:801px) and (max-width:1050px) {
+@media(min-width:801px) and (max-width:1200px) {
   .topbar { flex-wrap: wrap; height: auto; padding-top: 16px; padding-bottom: 12px; justify-content: space-between; }
   .topbar-end { order: 1; }
   .main-nav { order: 2; width: 100%; margin: 0; justify-content: center; }

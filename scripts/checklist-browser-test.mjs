@@ -41,7 +41,7 @@ try {
   await page.goto(`${base}/#checklist`);
   await test('Old workspaces open the new tab with empty groups without rewriting saved data', async () => {
     assert.equal(await page.getByTestId('nav-checklist').getAttribute('aria-current'), 'page');
-    assert.equal(await page.locator('.main-nav button').count(), 4);
+    assert.equal(await page.locator('.main-nav button').count(), 5);
     assert.equal(await page.locator('.checklist-empty').count(), 2);
     assert.deepEqual(await state(), legacy);
   });
@@ -107,7 +107,7 @@ try {
     await importFile(backup); assert.ok(await box(quoted).isChecked());
     assert.equal(await fold('once').getAttribute('aria-expanded'), 'false'); assert.deepEqual(await state(), before);
   });
-  await test('Both languages and all four destinations fit narrow screens; personal text remains unchanged', async () => {
+  await test('Both languages and all five destinations fit narrow screens; personal text remains unchanged', async () => {
     await fold('once').click(); await add('daily', 'Take a lunchtime walk'); await add('once', 'Send the invitation');
     await page.clock.fastForward(4000); // Let the add confirmation dismiss before capturing the list.
     await page.screenshot({ path: path.join(output, 'checklist-desktop.png'), fullPage: true });

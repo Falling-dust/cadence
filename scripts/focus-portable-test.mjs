@@ -67,7 +67,7 @@ try {
     assert.deepEqual((await scopeData()).timer,before);await stop.click();
     assert.equal((await scopeData()).sessions[0].title,before.title);
     for(const view of ['plan','reports','track']){await page.locator('[data-focus-view="'+view+'"]').click();assert.equal(await page.locator('[data-focus-view="'+view+'"]').getAttribute('aria-current'),'page');}
-    for(const view of ['priority','strings','checklist','focus']){await page.getByTestId('nav-'+view).click();await page.waitForFunction(v=>document.querySelector('[data-view="'+v+'"]')?.getAttribute('aria-current')==='page',view);}
+    for(const view of ['priority','strings','checklist','life','focus']){await page.getByTestId('nav-'+view).click();await page.waitForFunction(v=>document.querySelector('[data-view="'+v+'"]')?.getAttribute('aria-current')==='page',view);}
     // Other pages/third-party endpoints and private data files are intentionally not precached.
     const cacheKeys=await page.evaluate(async()=>(await Promise.all((await caches.keys()).filter(k=>k.startsWith('cadence-shell-')).map(async k=>(await (await caches.open(k)).keys()).map(r=>r.url)))).flat());
     assert.ok(cacheKeys.length>10);assert.ok(cacheKeys.every(k=>k.startsWith(new URL(base).origin+'/')&&!k.includes('cadence-focus.json')));

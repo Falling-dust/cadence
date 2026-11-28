@@ -1,4 +1,6 @@
 import { emptyFocus, validateFocus, entryFields } from './focus-model.js';
+import { validateLife } from './life-model.js';
+import { localDate } from './dates.js';
 /** Shared, versioned state for every Cadence module. No network or account needed. */
 const STORAGE_KEY = 'cadence.v1';
 const MAX_IMPORT_LENGTH = 5_000_000;
@@ -140,7 +142,7 @@ export function validateState(input) {
     const durationMs = number(session.durationMs, 'Session duration', 0, endedAt - startedAt, true);
     return { id, itemId: reference(session.itemId, 'Session item ID'), title: string(session.title, 'Session title', 180), startedAt, endedAt, durationMs, ...entryFields(session, projectIds) };
   });
-  return { version: 1, items, mood, settings: { levelCount, levelDescriptions, savedColors }, timer, sessions, focus, checklist: validateChecklist(input.checklist) };
+  return { version: 1, items, mood, settings: { levelCount, levelDescriptions, savedColors }, timer, sessions, focus, checklist: validateChecklist(input.checklist), life: validateLife(input.life) };
 }
 
 export function createInitialState({ demo = true } = {}) {
@@ -163,6 +165,7 @@ export function createInitialState({ demo = true } = {}) {
     sessions: [],
     focus: emptyFocus(),
     checklist: emptyChecklist(),
+    life: validateLife(),
   };
 }
 
@@ -251,7 +254,13 @@ export function update(mutator) {
       while (draft.settings.levelDescriptions.length < count) draft.settings.levelDescriptions.push('');
     }
   }
-  return commit(validateState(draft));
+  const next = validateState(draft);
+  // An existing birthday can be ahead of today after a time zone change or
+  // import. Only a newly entered birthday depends on the local calendar.
+  if (next.life.birthday !== state.life.birthday && next.life.birthday !== null && next.life.birthday > localDate()) {
+    fail('Birthday must be today or earlier.');
+  }
+  return commit(next);
 }
 
 export function subscribe(listener) {

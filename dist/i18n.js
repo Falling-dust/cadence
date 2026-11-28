@@ -27,8 +27,8 @@ function updateDocumentLanguage() {
   document.documentElement.lang = language;
   document.title = t('Cadence — Find your own rhythm', 'Cadence — 找到自己的节奏');
   document.querySelector('meta[name="description"]')?.setAttribute('content', t(
-    'Find your own rhythm. A personal priority map, mood and frequency board, focus timer, and checklist.',
-    '找到自己的节奏。用优先级地图、心情与频率乐谱、专注计时器和行动清单，安排属于你的生活。'));
+    'Find your own rhythm. A personal priority map, mood and frequency board, focus timer, checklist, and life progress grid.',
+    '找到自己的节奏。用优先级地图、心情与频率乐谱、专注计时器、行动清单和人生进度图，安排属于你的生活。'));
   document.querySelector('#modal')?.setAttribute('aria-label', t('Cadence dialog', 'Cadence 对话框'));
 }
 
