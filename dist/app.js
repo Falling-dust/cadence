@@ -1,5 +1,5 @@
 import { startReminders } from './focus-reminders.js';
-import { getState, update, subscribe, exportData, importData, resetData, getStorageStatus } from './store.js';
+import { getState, update, subscribe, resetData, getStorageStatus } from './store.js';
 import { renderFocus, bindFocus, setFocusDraftTitle } from './focus.js';
 import { ITEM_PALETTE, itemColors, itemAppearanceStyle } from './colors.js';
 import { downloadSnapshot } from './snapshots.js';
@@ -8,6 +8,7 @@ import { layoutMapCards } from './layout.js';
 import { createMapPreview, mapPoint } from './map-preview.js';
 import { createScorePreview, layoutScoreLane, scorePosition } from './score-preview.js';
 import { dragScrollIntent, scrollDragStep } from './drag-scroll.js';
+import { transferSettings, bindTransfer } from './transfer-dialog.js';
 import { renderLife, bindLife } from './life.js';
 import { renderChecklist, bindChecklist } from './checklist.js';
 
@@ -415,11 +416,9 @@ function levelsDialog() {
 
 function download(name, text, type) { const url = URL.createObjectURL(new Blob([text], { type })); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function settingsDialog() {
-  openDialog(`${dialogHeading(t("MAKE YOURSELF AT HOME", "让这里更适合你"), t("Your workspace.", "你的工作空间。"))}<div class="settings-section"><h3>${t("Your frequency scale", "你的频率刻度")}</h3><p>${t("Define your own levels and what each one means.", "自定义等级数量及每个等级的含义。")}</p><button class="button secondary" id="open-levels">${icon('strings')} ${t("Edit frequency levels", "编辑频率等级")}</button></div><div class="settings-section"><h3>${t("Keep your work close", "好好保存你的内容")}</h3><p>${t("Data is saved in this browser on this device. Export a backup to move it elsewhere or keep a copy. Hosted and local versions have separate storage.", "数据保存在此设备的浏览器中。导出备份可以迁移数据或保留副本。在线版本和本地版本使用独立的存储空间。")}</p><div class="settings-buttons"><button class="button secondary" id="export-data">${icon('download')} ${t("Export backup", "导出备份")}</button><button class="button secondary" id="import-data">${icon('upload')} ${t("Import backup", "导入备份")}</button></div><input type="file" id="backup-file" accept=".json,application/json" hidden></div><div class="settings-section"><h3>${t("A fresh page", "开启新的一页")}</h3><p>${t("The first visit includes example items to explore. Start an empty workspace when you’re ready.", "首次访问时提供示例事项供你探索。准备好后，可以开始使用空白工作空间。")}</p><button class="button secondary" id="clear-data">${t("Start with a blank workspace", "开始使用空白工作空间")}</button></div><div class="settings-bottom"><span>Cadence · v1.8.0</span><button class="text-button" data-close>${t("Done", "完成")} ${icon('check')}</button></div>`);
+  openDialog(`${dialogHeading(t("MAKE YOURSELF AT HOME", "让这里更适合你"), t("Your workspace.", "你的工作空间。"))}<div class="settings-section"><h3>${t("Your frequency scale", "你的频率刻度")}</h3><p>${t("Define your own levels and what each one means.", "自定义等级数量及每个等级的含义。")}</p><button class="button secondary" id="open-levels">${icon('strings')} ${t("Edit frequency levels", "编辑频率等级")}</button></div>${transferSettings(icon)}<div class="settings-section"><h3>${t("A fresh page", "开启新的一页")}</h3><p>${t("The first visit includes example items to explore. Start an empty workspace when you’re ready.", "首次访问时提供示例事项供你探索。准备好后，可以开始使用空白工作空间。")}</p><button class="button secondary" id="clear-data">${t("Start with a blank workspace", "开始使用空白工作空间")}</button></div><div class="settings-bottom"><span>Cadence · v1.9.0</span><button class="text-button" data-close>${t("Done", "完成")} ${icon('check')}</button></div>`);
   modal.querySelector('#open-levels').addEventListener('click', levelsDialog);
-  modal.querySelector('#export-data').addEventListener('click', () => { download(`cadence-backup-${new Date().toISOString().slice(0, 10)}.json`, exportData(), 'application/json'); toast(t("Backup exported.", "备份已导出。")); });
-  modal.querySelector('#import-data').addEventListener('click', () => modal.querySelector('#backup-file').click());
-  modal.querySelector('#backup-file').addEventListener('change', async e => { const file = e.target.files[0]; if (!file) return; if (file.size > 5 * 1024 * 1024) { toast(t("Please choose a backup smaller than 5 MB.", "请选择小于 5 MB 的备份文件。")); return; } try { const text = await file.text(); JSON.parse(text); confirmDialog(t("Replace your workspace?", "替换当前工作空间？"), t("This backup will replace your current items, checklist, life progress settings and memories, preferences, projects, plans, timer, and sessions. Export a backup first if you want to keep them.", "此备份将替换当前的事项、行动清单、人生进度设置和年度回忆、偏好设置、项目、工作计划、计时器和专注记录。如需保留当前内容，请先导出备份。"), t("Import backup", "导入备份"), () => { importData(text); toast(t("Backup imported.", "备份已导入。")); }); } catch { toast(t("That file is not a readable JSON backup.", "此文件不是可读取的 JSON 备份。")); } });
+  bindTransfer({ modal, openDialog, dialogHeading, escape, icon, toast, download });
   modal.querySelector('#clear-data').addEventListener('click', () => confirmDialog(t("Start with a blank workspace?", "开始使用空白工作空间？"), t("All items, checklist activities, life memories, projects, plans, and recorded sessions will be removed, life progress settings will be reset, and any running timer will stop. Export a backup first to keep them.", "所有事项、清单活动、年度回忆、项目、工作计划和专注记录将被删除，人生进度设置将重置，正在运行的计时器也会停止。如需保留，请先导出备份。"), t("Start fresh", "重新开始"), () => { resetData({ demo: false }); toast(t("A fresh page, just for you.", "全新的工作空间，属于你。")); }));
 }
 

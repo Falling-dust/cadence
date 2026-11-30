@@ -1,6 +1,8 @@
 import { emptyFocus, validateFocus, entryFields } from './focus-model.js';
 import { lifeProgress, validateLife } from './life-model.js';
 import { localDate } from './dates.js';
+import { WORKSPACE_MODULES, packWorkspace, unpackWorkspace, mergeWorkspace } from './workspace-transfer.js';
+export { WORKSPACE_MODULES };
 /** Shared, versioned state for every Cadence module. No network or account needed. */
 const STORAGE_KEY = 'cadence.v1';
 const MAX_IMPORT_LENGTH = 5_000_000;
@@ -281,17 +283,40 @@ export function subscribe(listener) {
 }
 
 export function getStorageStatus() { return { ...storageStatus }; }
-export function exportData() {
-  const pretty = JSON.stringify(state, null, 2);
-  return new TextEncoder().encode(pretty).length <= MAX_IMPORT_LENGTH ? pretty : JSON.stringify(state);
+export function exportData(modules = WORKSPACE_MODULES) {
+  refreshFromStorage(true);
+  const snapshot = packWorkspace(state, modules);
+  const pretty = JSON.stringify(snapshot, null, 2);
+  const encoder = new TextEncoder();
+  if (encoder.encode(pretty).length <= MAX_IMPORT_LENGTH) return pretty;
+  const compact = JSON.stringify(snapshot);
+  if (encoder.encode(compact).length > MAX_IMPORT_LENGTH) fail('Export exceeds the 5 MB limit.');
+  return compact;
 }
 
-/** Strict backup replacement; parsing and all validation complete before any mutation. */
-export function importData(text) {
-  if (typeof text !== 'string' || text.length > MAX_IMPORT_LENGTH) fail('Choose a JSON backup smaller than 5 MB.');
+function prepareImport(text) {
+  const encoder = new TextEncoder();
+  if (typeof text !== 'string' || text.length > MAX_IMPORT_LENGTH || encoder.encode(text).length > MAX_IMPORT_LENGTH) {
+    fail('Choose a JSON backup no larger than 5 MB.');
+  }
   let input;
   try { input = JSON.parse(text); } catch { fail('This file is not valid JSON. Choose a Cadence backup.'); }
-  return commit(validateState(input));
+  const transfer = unpackWorkspace(input);
+  const candidate = validateState(mergeWorkspace(state, transfer));
+  if (encoder.encode(JSON.stringify(candidate)).length > MAX_IMPORT_LENGTH) fail('The combined workspace exceeds the 5 MB limit.');
+  return {modules:transfer.modules, candidate};
+}
+
+export function inspectImport(text) {
+  refreshFromStorage(true);
+  const {modules} = prepareImport(text);
+  return {modules, full:modules.length === WORKSPACE_MODULES.length};
+}
+
+/** Rebuild against the latest recipient state when the user confirms. */
+export function importData(text) {
+  refreshFromStorage(true);
+  return commit(prepareImport(text).candidate);
 }
 
 export function resetData({ demo = true } = {}) { return commit(validateState(createInitialState({ demo }))); }

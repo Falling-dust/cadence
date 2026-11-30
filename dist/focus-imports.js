@@ -78,7 +78,7 @@ export function bindFocusImports(ctx){
     if(e.target.matches('[data-reminder]')){setReminder(Number(e.target.value));return;}
     const file=e.target.files?.[0];if(!file)return; e.target.value='';
     try{if(file.size>5_000_000)throw Error('size');const source=await file.text();if(abort.signal.aborted)return;
-      if(e.target.matches('[data-focus-restore]')){const {readFocusFile}=await import('./focus-sync.js');const snap=readFocusFile(source,ctx.state);
+      if(e.target.matches('[data-focus-restore]')){const {readFocusFile}=await import('./focus-sync.js');const snap=readFocusFile(source,ctx.state,{allowModuleExport:true});
         ctx.confirmDialog(t('Replace Focus data?','替换专注数据？'),t('Replace projects, planned tasks, the running timer and all time entries with {n} entries from this file? Other modules are kept.','使用这个文件中的 {n} 条记录替换项目、计划任务、正在运行的计时器和全部工时记录？其他模块将保留。',{n:snap.sessions.length}),t('Restore','恢复'),()=>{disconnectFile();update(s=>{s.focus=snap.focus;s.timer=snap.timer;s.sessions=snap.sessions;});});return;}
       const csv=file.name.toLowerCase().endsWith('.csv');preview(csv?readDetailedCSV(source):readCalendar(source),csv);
     }catch(err){toastError(err,toast);}

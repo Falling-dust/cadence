@@ -72,7 +72,11 @@ Save a custom color with a name in **My saved colors** to reuse it on other item
 
 By default, data is saved in this browser's local storage under `cadence.v1`. It is specific to the browser profile and site address. Hosting the application does **not** make your data synchronize automatically. Focus has an optional user-connected file for exchanging Module 3 data. Clearing site data, changing browsers, or moving between the local and hosted URLs will produce a separate workspace.
 
-Use **Export** to download a JSON backup. **Import** validates the backup and replaces the current workspace after confirmation; export first if you want to keep both. Invalid input leaves your current data unchanged. Keep backups somewhere you trust because they contain your item text and session history. Storage failures are reported in the app.
+Open **Your data & preferences → Export and import**. All five modules are selected by default. Choose **Export backup** to download one JSON file containing the complete saved workspace. To share a subset, expand **Modules to export**, check the modules you want, and download the file.
+
+The recipient opens **Import backup**, chooses the JSON file, reviews the modules listed, and confirms. A full import replaces all five modules, including empty ones. It restores the same items, map and score positions, colors, Focus settings and history, checklist, life timeline, and year memories. A running timer keeps its original start. Daily checkmarks and life progress follow the recipient’s local date. Interface language and device permissions stay personal.
+
+A partial import replaces the selected modules. **Priority map** and **Mood & strings** share Matter items, mood, frequency levels, and the saved palette. Importing either board replaces those shared records, removing Matters absent from the file from both boards. A map-only file preserves matching Matters’ existing score positions. A score-only file preserves local Business items and matching Matters’ map placements. If a Business item’s level exceeds the imported scale, it moves to the highest available level. Select both boards to transfer both sets of positions. Standalone Focus exports can also be imported here.
 
 Existing saved workspaces and version-one backups remain compatible. Items created before custom colors were introduced use Automatic colors until you choose one. Older items default to 100% opacity and 100% map size; older backups start with an empty saved palette.
 
@@ -90,6 +94,8 @@ dist/appearance.css Opacity, map sizing, and saved palette controls
 dist/layout.js      Keep resized cards inside map bounds
 dist/snapshots.js   Local PNG and SVG board snapshot export
 dist/store.js       Shared state, validation, persistence, imports and exports
+dist/workspace-transfer.js  Module selection and shared-board import rules
+dist/transfer-dialog.js     Backup selection and import preview in Settings
 dist/focus.js       Tracking, session calendar and Focus navigation
 dist/focus-*.js     Planning, reports, import/export, file sync, and reminders
 dist/companions/    Local Node MCP companion and packaged desktop browser extension
@@ -129,6 +135,8 @@ Run `npm run test:appearance` to verify live appearance previews, saved color re
 Run `npm run test:checklist` to exercise checking and reopening activities, local midnight and wake from sleep, folding, edits, backup replacement, keyboard controls, and the bilingual mobile layout.
 
 Run `npm run test:life` to check the A4 sheets, both age-entry methods, year memories, date boundaries, and bilingual mobile layout.
+
+Run `npm run test:transfer` to verify full and selective downloads and restores across isolated browser profiles.
 
 Run `npm run test:focus`, `npm run test:connections`, and `npm run test:portable` for the full planning-to-invoice workflow, calendar feeds and reminders, installation, offline tracking, and file conflict handling. Rebuild the downloadable extension after changes with `python scripts/build-companions.py`.
 

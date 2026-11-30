@@ -1,0 +1,58 @@
+.transfer-settings { min-width: 0; }
+#transfer-options {
+  margin: 14px 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--paper);
+}
+#transfer-options summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  min-height: 46px;
+  color: var(--green);
+  font-size: .9375rem;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+#transfer-options summary::-webkit-details-marker { display: none; }
+#transfer-options summary:hover { background: #eef2e9; border-radius: 9px; }
+#transfer-options summary:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+#transfer-options summary .icon { flex: none; width: 16px; height: 16px; }
+#transfer-options[open] summary .icon { transform: rotate(180deg); }
+#transfer-selection-count { margin-inline-start: auto; color: #596b5a; font-weight: 500; font-size: .875rem; text-align: end; }
+.transfer-modules { border: 0; margin: 0; padding: 0 13px 8px; min-inline-size: 0; }
+.transfer-modules label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 2px;
+  min-height: 44px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+.transfer-modules input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--green); }
+.transfer-select-all, .transfer-choice strong { font-size: .9375rem; font-weight: 600; }
+.transfer-choice strong, .transfer-choice small { display: block; }
+.transfer-choice small { color: #596b5a; font-size: .875rem; line-height: 1.5; margin-top: 1px; }
+.transfer-shared-note, .settings-section .transfer-shared-note {
+  margin: 12px 0;
+  border-inline-start: 3px solid #ad8e57;
+  background: #faf5e9;
+  color: #5e4e34;
+  padding: 9px 12px;
+  font-size: .9rem;
+  line-height: 1.55;
+}
+.transfer-filename { margin: 0 0 12px; color: #536656; font-size: .875rem; overflow-wrap: anywhere; }
+.transfer-included { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; margin: 14px 0; list-style: none; }
+.transfer-included li { padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; background: #eef2e9; font-size: .9rem; }
+.transfer-error, .settings-section .transfer-error { margin: 12px 0 0; color: #8c392a; font-size: .9rem; line-height: 1.5; }
+.transfer-error:empty { margin: 0; }
+#export-data:disabled { opacity: .55; cursor: default; }
+@media (max-width: 380px) {
+  #transfer-options summary { padding-inline: 9px; gap: 5px; }
+  .transfer-modules { padding-inline: 9px; }
+}

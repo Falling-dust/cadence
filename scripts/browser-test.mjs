@@ -266,9 +266,9 @@ try {
     assert.equal(backup.items.length, 8);
     assert.equal(backup.items.find(item => item.id === matterId).color, '#123456');
     await page.locator('#backup-file').setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"version":999}') });
-    await page.locator('#confirm-action').click();
-    assert.equal((await readState()).items.length, 8);
-    assert.match(await page.locator('#toast').textContent(), /version.*not supported/i);
+    await page.locator('#transfer-error').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#confirm-action').count(), 0);
+    assert.deepEqual(await readState(), backup);
     await page.locator('#modal [data-close]').first().click();
   });
 

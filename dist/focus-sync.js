@@ -1,12 +1,15 @@
 import { getState, update, validateState, subscribe } from './store.js';
 import { t } from './i18n.js';
-export const fileFormat = 'cadence-focus-1';
+import { FOCUS_FILE_FORMAT, unpackWorkspace } from './workspace-transfer.js';
+export const fileFormat = FOCUS_FILE_FORMAT;
 export function packFocus(state) { return {format:fileFormat,focus:state.focus,timer:state.timer,sessions:state.sessions}; }
 const localText = ()=>JSON.stringify(packFocus(getState()));
-export function readFocusFile(text,base) {
+export function readFocusFile(text,base,{allowModuleExport = false} = {}) {
   if(typeof text!=='string'||new Blob([text]).size>5_000_000) throw Error('size');
-  const data=JSON.parse(text);
-  if(data?.format!==fileFormat || !data.focus || !Object.hasOwn(data,'timer') || !Array.isArray(data.sessions)) throw Error('format');
+  const input=JSON.parse(text);
+  if (!allowModuleExport && input?.format !== fileFormat) throw Error('format');
+  const {modules, data} = unpackWorkspace(input);
+  if (modules.length !== 1 || modules[0] !== 'focus') throw Error('format');
   return packFocus(validateState({...base,focus:data.focus,timer:data.timer,sessions:data.sessions}));
 }
 let active=null, interval=null, unsubscribe=null, error='';
